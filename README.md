@@ -1,0 +1,45 @@
+# KEVFLIP
+
+Un flipper original à quatre tables peintes, jouable dans le navigateur au clavier, à la manette et au doigt.
+
+**Jouer :** https://yankamkevin.github.io/kevflip/
+
+## Les tables
+
+| Table | Gardien | Caractère | Ouverture |
+|---|---|---|---|
+| Le Lagon des Corsaires | Capitaine Maréa | Initiation : une rampe, l’épave, trois champignons | dès le départ |
+| La Forge Céleste | Orfèvre Bram | Deux rampes croisées, un batteur haut, quatre champignons | 400 000 sur le Lagon |
+| Le Jardin de Minuit | Lune | Deux spinners, la mare centrale, deux banques de cibles | 600 000 sur la Forge |
+| Néon Kaiju | Volt | Rapide : deux rampes, batteur haut gauche, banque VOLT | 800 000 sur le Jardin |
+
+Chaque table a cinq missions (lancées depuis son trou), un multibille à trois verrous avec jackpots et super jackpot, un mode final quand les cinq missions sont réussies, des combos rampe/orbite, un skill shot, un multiplicateur de bonus jusqu’à x6, une extra ball et un TILT.
+
+## Commandes
+
+- Batteurs : Maj gauche / Maj droite (ou Z / M, ← / →)
+- Lanceur : maintenir Espace (ou Entrée, ↓) puis relâcher
+- Secouer : X et N (ou ↑) — attention au TILT
+- Pause : Échap ou P
+- Tactile : moitié gauche / moitié droite de l’écran ; la moitié droite tient le lanceur quand une bille l’attend ; bouton ⇆ pour secouer
+- Manette : gâchettes pour les batteurs, A pour le lanceur, Start pour la pause
+
+## Technique
+
+- TypeScript strict, Vite, aucun moteur externe : physique maison à pas fixe (1/480 s), capsules de batteurs avec transfert de vitesse angulaire, rampes surélevées, trous, cibles tombantes, spinners, portes à sens unique
+- Code modulaire : `physics/` (monde, collisions, batteurs), `tables/` (châssis commun + 4 tables déclaratives), `rules/` (score, missions, multibille, tilt), `meta/` (records, succès, déblocages), `save/` (sauvegarde), `render/` (Canvas 2D, afficheur à points 128×32), `audio/` (sons et musique synthétisés), `input/`, `ui/`
+- Rendu : couche fixe pré-calculée par table, éléments animés par-dessus, qualité automatique qui passe en mode économie si l’appareil peine
+- Sauvegarde versionnée (enveloppe avec somme de contrôle, copie de secours restaurée automatiquement, migrations), reprise de partie au début de la bille en cours
+- 106 tests automatisés (physique, étanchéité des tables à pleine vitesse, accessibilité des rampes depuis les batteurs, règles, sauvegarde, succès, afficheur) + parcours complet simulé des quatre tables
+- Parcours navigateur Playwright : menus, réglages persistants, partie au clavier, pause, reprise, partie complète jusqu’aux initiales, quatre tables, tactile multi-doigts sur téléphone et mesure des images/s
+- CI GitHub bloquante (types, lint, tests, build, parcours navigateur) puis déploiement GitHub Pages
+
+```bash
+npm install
+npm run dev        # développement
+npm run ci         # tout ce que vérifie la CI
+```
+
+## Illustrations
+
+Plateaux, écran titre et portraits des gardiens peints par génération d’images (Kling), convertis en WebP dans `src/assets/art/`. Les invites sont dans `art/prompts.md`.
