@@ -73,7 +73,7 @@ export class PlayScreen {
     const top = records(app.profile, this.def.id).slice(0, 3);
     const screen = h(
       'section',
-      { class: 'screen game-screen', style: `--accent:${t.primary};--accent2:${t.secondary}` },
+      { class: 'screen game-screen', style: `--accent:${t.primary};--accent2:${t.secondary};--ratio:${(this.def.width / this.def.height).toFixed(4)}` },
       h(
         'aside',
         { class: 'side side-l' },

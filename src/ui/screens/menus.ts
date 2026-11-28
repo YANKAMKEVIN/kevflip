@@ -40,6 +40,18 @@ export function renderTitle(app: App): void {
   app.root.append(screen);
 }
 
+/** Jauge vers l'ouverture d'une table : ton meilleur score sur la table requise / objectif. */
+export function unlockProgress(best: number, goal: number): HTMLElement {
+  const ratio = goal > 0 ? Math.max(0, Math.min(1, best / goal)) : 0;
+  const pct = Math.floor(ratio * 100);
+  return h(
+    'div',
+    { class: 'unlock', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': pct, 'data-testid': 'unlock-progress' },
+    h('div', { class: 'unlock-bar' }, h('div', { class: 'unlock-fill', style: `width:${pct}%` })),
+    h('span', { class: 'unlock-text' }, best > 0 ? `${fmtScore(best)} / ${fmtScore(goal)}` : `0 / ${fmtScore(goal)}`),
+  );
+}
+
 export function renderTables(app: App): void {
   setScreen('tables');
   const p = app.profile;
@@ -73,6 +85,7 @@ export function renderTables(app: App): void {
         h('h3', {}, t.name),
         h('p', { class: 'card-line' }, `« ${t.guardianLine} » — ${t.guardian}`),
         h('p', { class: 'card-best' }, open ? (best ? `Ton record : ${fmtScore(best)}` : 'Pas encore de record') : req),
+        open || !t.unlock ? null : unlockProgress(bestScore(p, t.unlock.table), t.unlock.score),
         open ? h('span', { class: 'card-cta' }, 'Jouer ›') : h('span', { class: 'card-lock' }, '🔒 Verrouillée'),
       ),
     );
