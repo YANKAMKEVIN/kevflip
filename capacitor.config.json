@@ -1,0 +1,15 @@
+{
+  "appId": "dev.kevin.kevflip",
+  "appName": "KEVFLIP",
+  "webDir": "dist",
+  "backgroundColor": "#07050e",
+  "loggingBehavior": "debug",
+  "android": {
+    "backgroundColor": "#07050e",
+    "allowMixedContent": false,
+    "captureInput": false
+  },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "disable", "hidden": true }
+  }
+}

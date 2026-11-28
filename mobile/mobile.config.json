@@ -1,0 +1,8 @@
+{
+  "$comment": "Kit mobile : sources de l'icône (morceau de l'affiche du titre). appId et nom : capacitor.config.json.",
+  "icon": {
+    "background": "src/assets/art/titre.webp",
+    "backgroundCrop": { "left": 175, "top": 820, "width": 440, "height": 440 },
+    "color": "#07050e"
+  }
+}
