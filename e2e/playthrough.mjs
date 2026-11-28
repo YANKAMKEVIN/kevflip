@@ -98,6 +98,8 @@ async function desktop(browser) {
   await click(page, 'play');
   await waitScreen(page, 'tables');
   if (!(await page.locator('[data-testid=table-forge]').evaluate((e) => e.classList.contains('locked')))) fail('la Forge devrait être verrouillée');
+  if ((await page.locator('[data-testid=table-forge] [data-testid=unlock-progress]').count()) !== 1) fail('jauge d’ouverture absente sur la Forge');
+  if ((await page.locator('[data-testid=table-lagon] [data-testid=unlock-progress]').count()) !== 0) fail('jauge d’ouverture sur une table déjà ouverte');
   await shot(page, '03_tables');
   await click(page, 'table-lagon');
   await waitScreen(page, 'game');
@@ -234,6 +236,20 @@ async function mobile(browser) {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.waitForTimeout(500);
   await shot(page, '23_mobile_paysage');
+  // À l'horizontale, l'afficheur passe sur le côté : la table doit occuper presque toute la hauteur.
+  const land = await page.evaluate(() => {
+    const c = document.querySelector('[data-testid=table-canvas]').getBoundingClientRect();
+    const d = document.querySelector('.dmd-wrap').getBoundingClientRect();
+    return { h: c.height, left: c.left, dmdRight: d.right, vh: window.innerHeight };
+  });
+  if (land.h < land.vh * 0.9) fail(`table trop petite à l'horizontale (${Math.round(land.h)} px sur ${land.vh})`);
+  if (land.left < land.dmdRight) fail('la table chevauche l’afficheur à l’horizontale');
+  // Grand téléphone à l'horizontale (932×430) : pas de colonnes latérales qui écrasent la table.
+  await page.setViewportSize({ width: 932, height: 430 });
+  await page.waitForTimeout(400);
+  const big = await page.evaluate(() => document.querySelector('[data-testid=table-canvas]').getBoundingClientRect().height);
+  if (big < 430 * 0.9) fail(`table trop petite en 932×430 (${Math.round(big)} px)`);
+  log('mobile paysage OK');
   await ctx.close();
 }
 

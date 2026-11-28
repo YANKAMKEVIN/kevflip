@@ -52,6 +52,21 @@ export class DmdBuffer {
     return 1;
   }
 
+  /**
+   * Texte centré à la plus grande échelle qui tient ; s'il dépasse même à l'échelle 1,
+   * il glisse en va-et-vient (pause au début et à la fin) au lieu d'être rogné des deux côtés.
+   */
+  textFit(s: string, y: number, maxScale: number, v: number, t: number): number {
+    const scale = DmdBuffer.fitScale(s, maxScale);
+    const w = DmdBuffer.width(s, scale);
+    if (w <= DMD_W - 2) {
+      this.text(s, DMD_W / 2, y, scale, v);
+      return scale;
+    }
+    this.text(s, 1 - panOffset(w - (DMD_W - 2), t), y, scale, v, 'left');
+    return scale;
+  }
+
   rect(x: number, y: number, w: number, h: number, v: number): void {
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.set(x + i, y + j, v);
   }
@@ -61,6 +76,19 @@ export class DmdBuffer {
     for (const p of this.px) if (p) n++;
     return n;
   }
+}
+
+/** Décalage du va-et-vient d'un texte trop large : pause, glisse, pause, retour. */
+export function panOffset(overflow: number, t: number): number {
+  if (overflow <= 0) return 0;
+  const hold = 0.5;
+  const travel = Math.max(0.3, overflow / 45);
+  const cycle = 2 * (hold + travel);
+  const u = ((t % cycle) + cycle) % cycle;
+  if (u < hold) return 0;
+  if (u < hold + travel) return Math.round(((u - hold) / travel) * overflow);
+  if (u < 2 * hold + travel) return overflow;
+  return Math.round((1 - (u - 2 * hold - travel) / travel) * overflow);
 }
 
 export interface DmdState {
@@ -116,7 +144,7 @@ export class DmdDirector {
     const scale = DmdBuffer.fitScale(sc, 3);
     b.text(sc, 64, scale === 3 ? 1 : 3, scale, 3);
     const line = s.status ? `${s.status.title}${s.status.time > 0 ? '  ' + Math.ceil(s.status.time) : ''}` : `BILLE ${s.ball}/${s.balls}   BONUS X${s.mult}`;
-    b.text(line, 64, 24, 1, 2);
+    b.textFit(line, 24, 1, 2, time);
   }
 
   private drawMessage(m: DmdMessage, t: number, time: number): void {
@@ -140,7 +168,7 @@ export class DmdDirector {
     }
     const bigScale = DmdBuffer.fitScale(m.big, 2);
     if (m.small) {
-      b.text(m.big, 64, bigScale === 2 ? 3 : 6, bigScale, v);
+      b.textFit(m.big, bigScale === 2 ? 3 : 6, 2, v, t);
       const small = m.small;
       const w = DmdBuffer.width(small, 1);
       if (w <= DMD_W - 2) b.text(small, 64, 23, 1, 2);
@@ -151,7 +179,7 @@ export class DmdDirector {
         b.text(small, Math.round(x), 23, 1, 2, 'left');
       }
     } else {
-      b.text(m.big, 64, bigScale === 2 ? 9 : 12, bigScale, v);
+      b.textFit(m.big, bigScale === 2 ? 9 : 12, 2, v, t);
     }
   }
 }

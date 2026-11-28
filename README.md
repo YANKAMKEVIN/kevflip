@@ -30,7 +30,7 @@ Chaque table a cinq missions (lancées depuis son trou), un multibille à trois 
 - Code modulaire : `physics/` (monde, collisions, batteurs), `tables/` (châssis commun + 4 tables déclaratives), `rules/` (score, missions, multibille, tilt), `meta/` (records, succès, déblocages), `save/` (sauvegarde), `render/` (Canvas 2D, afficheur à points 128×32), `audio/` (sons et musique synthétisés), `input/`, `ui/`
 - Rendu : couche fixe pré-calculée par table, éléments animés par-dessus, qualité automatique qui passe en mode économie si l’appareil peine
 - Sauvegarde versionnée (enveloppe avec somme de contrôle, copie de secours restaurée automatiquement, migrations), reprise de partie au début de la bille en cours
-- 106 tests automatisés (physique, étanchéité des tables à pleine vitesse, accessibilité des rampes depuis les batteurs, règles, sauvegarde, succès, afficheur) + parcours complet simulé des quatre tables
+- 109 tests automatisés (physique, étanchéité des tables à pleine vitesse, accessibilité des rampes depuis les batteurs, règles, sauvegarde, succès, afficheur) + parcours complet simulé des quatre tables
 - Parcours navigateur Playwright : menus, réglages persistants, partie au clavier, pause, reprise, partie complète jusqu’aux initiales, quatre tables, tactile multi-doigts sur téléphone et mesure des images/s
 - CI GitHub bloquante (types, lint, tests, build, parcours navigateur) puis déploiement GitHub Pages
 
