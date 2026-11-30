@@ -239,6 +239,11 @@ export class PlayScreen {
     }
   }
 
+  /** Pause et fin de partie (bouton retour de l'appli Android). */
+  status(): { paused: boolean; finished: boolean } {
+    return { paused: this.session.paused, finished: this.finished };
+  }
+
   nudge(dir: -1 | 1): void {
     if (this.session.paused || this.finished) return;
     this.session.game.nudge(dir);
