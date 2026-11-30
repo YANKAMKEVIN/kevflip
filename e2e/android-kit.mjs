@@ -53,9 +53,25 @@ export async function screenPoint(page, cssX, cssY) {
   return { x: Math.round(cssX * v.dpr + offX), y: Math.round(cssY * v.dpr + offY) };
 }
 
+/** Ramène l'appli au premier plan si l'écran d'accueil d'Android est repassé devant (sur
+ * l'émulateur lent, le lanceur sort parfois d'un « ne répond pas » par-dessus l'appli). */
+export async function front() {
+  if (await inForeground()) return;
+  console.log("      appli passée derrière l'écran d'accueil : retour au premier plan");
+  await sh(`am start -W -n ${PKG}/.MainActivity`);
+  await sleep(1500);
+}
+
+/** Touche retour du téléphone, appli ramenée au premier plan d'abord. */
+export async function back() {
+  await front();
+  await sh('input keyevent KEYCODE_BACK');
+}
+
 /** Toucher réel au centre d'un élément (amené à l'écran d'abord). `holdMs` : doigt maintenu.
  * Sans attendre la fin si `background` (pour lire l'état du jeu pendant l'appui). */
 export async function tapOn(page, sel, { holdMs = 0, background = false, fx = 0.5, fy = 0.5 } = {}) {
+  await front();
   // « text=Jouer » : le bouton (ou lien) visible dont le texte commence par « Jouer »
   const find = (s) => (s.startsWith('text=') ? [...document.querySelectorAll('button, a, [role=button]')].find((e) => e.offsetParent && e.textContent.trim().startsWith(s.slice(5))) : document.querySelector(s));
   await page.evaluate(([f, s]) => new Function(`return ${f}`)()(s)?.scrollIntoView({ block: 'center', inline: 'center' }), [find.toString(), sel]);
@@ -105,6 +121,9 @@ export async function launch(apk) {
   // L'émulateur logiciel de la CI est si lent que l'écran d'accueil d'Android finit parfois
   // en « Application ne répond pas » : la fenêtre d'alerte vole alors le focus et les touches.
   await sh('settings put global hide_error_dialogs 1');
+  // Laisse l'écran d'accueil d'Android finir de démarrer avant d'ouvrir l'appli.
+  await sh('input keyevent KEYCODE_HOME');
+  await sleep(4000);
   await sh('logcat -c');
   await sh(`am start -W -n ${PKG}/.MainActivity`);
   const webview = await device.webView({ pkg: PKG }, { timeout: 30000 });

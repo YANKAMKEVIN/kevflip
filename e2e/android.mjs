@@ -7,7 +7,7 @@
  * Lancer : npm run mobile:test -- [chemin/vers/app.apk]
  * (APK de debug par défaut : il autorise l'inspection de la WebView par adb)
  */
-import { check, diag, finish, homeAndBack, inForeground, launch, measureFps, MIN_FPS, rotate, sh, shot, sleep, tapOn, until, VERSION } from './android-kit.mjs';
+import { back, check, diag, finish, homeAndBack, inForeground, launch, measureFps, MIN_FPS, rotate, sh, shot, sleep, tapOn, until, VERSION } from './android-kit.mjs';
 
 const APK = process.argv[2] || 'android/app/build/outputs/apk/debug/app-debug.apk';
 const state = (page) => page.evaluate(() => window.__kevflip.state());
@@ -29,7 +29,7 @@ try {
   // Menus au doigt : Jouer, puis le bouton retour revient au titre.
   await tapOn(page, '[data-testid=play]');
   await until(page, 'choix des tables au toucher de « Jouer »', () => document.body.dataset.screen === 'tables');
-  await sh('input keyevent KEYCODE_BACK');
+  await back();
   if (!(await until(page, 'retour depuis les tables : écran titre', () => document.body.dataset.screen === 'title', 8000))) await diag('retour depuis les tables');
   else check(true, 'retour depuis les tables : écran titre');
   await tapOn(page, '[data-testid=play]');
@@ -72,11 +72,11 @@ try {
 
   // Bouton retour du téléphone : pause, puis reprise
   console.log(`      état avant retour : ${JSON.stringify(await state(page))}`);
-  await sh('input keyevent KEYCODE_BACK');
+  await back();
   if (await until(page, 'retour en partie : pause', () => window.__kevflip.state().paused && !!document.querySelector('[data-testid=resume-play]'), 8000)) check(true, "retour en partie : pause (l'appli ne se ferme pas)");
   else await diag(`état après retour : ${JSON.stringify(await state(page))}`);
   await shot('4-pause');
-  await sh('input keyevent KEYCODE_BACK');
+  await back();
   if (await until(page, 'retour en pause : reprise', () => !window.__kevflip.state().paused, 8000)) check(true, 'retour en pause : la partie reprend');
 
   // Arrière-plan (bouton accueil) puis retour dans l'appli
@@ -98,12 +98,12 @@ try {
   await rotate(page, 0);
 
   // Quitter la partie depuis la pause, puis sortir de l'appli par le bouton retour
-  if (!(await state(page)).paused) await sh('input keyevent KEYCODE_BACK');
+  if (!(await state(page)).paused) await back();
   await until(page, 'pause avant de quitter', () => !!document.querySelector('[data-testid=quit]'), 8000);
   await tapOn(page, '[data-testid=quit]');
   await until(page, 'retour au titre depuis la partie', () => document.body.dataset.screen === 'title', 15000);
   check(await page.locator('[data-testid=resume]').isVisible().catch(() => false), 'partie quittée : « Reprendre » proposé au titre');
-  await sh('input keyevent KEYCODE_BACK');
+  await back();
   await sleep(2500);
   if (!check(!(await inForeground()), "retour depuis le titre : l'appli se ferme")) await diag('retour au titre');
 } catch (e) {

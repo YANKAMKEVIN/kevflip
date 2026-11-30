@@ -27,6 +27,9 @@ export function initNatif(app: App): void {
     else if (a === 'title') app.go('title');
     else if (a === 'exit') void CapApp.exitApp();
   });
+  // « pause » arrive dès que l'activité passe derrière (bouton accueil, appel) ; appStateChange
+  // peut n'arriver qu'au retour dans l'appli.
+  void CapApp.addListener('pause', () => app.play?.pause());
   void CapApp.addListener('appStateChange', ({ isActive }) => {
     if (!isActive) app.play?.pause();
   });
