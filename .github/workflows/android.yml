@@ -102,6 +102,9 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
+          # Image google_apis (et non AOSP) : la WebView d'origine de l'image AOSP plante sur les
+          # grands plateaux peints de KevFlip. L'écran d'accueil qui repasse parfois devant l'appli
+          # est géré par le parcours (premier plan, reprise, appui rejoué).
           target: google_apis
           arch: x86_64
           profile: pixel_7
