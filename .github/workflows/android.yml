@@ -102,12 +102,14 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          target: google_apis
+          # Image Android de base (AOSP, sans services Google) : avec google_apis, l'écran
+          # d'accueil Google repassait sans cesse devant l'appli sur l'émulateur logiciel.
+          target: default
           arch: x86_64
           profile: pixel_7
           cores: 4
-          # Mémoire large : à 4 Go, les services Google mouraient faute de mémoire et Android tuait
-          # l'appli avec eux (« depends on provider …FontsProvider in dying proc »).
+          # Mémoire large : à 4 Go, l'émulateur s'arrêtait net pendant l'appui long sur la table
+          # (plateaux peints en grand format).
           ram-size: 6144M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
