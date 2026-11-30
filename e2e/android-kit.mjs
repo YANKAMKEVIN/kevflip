@@ -56,11 +56,13 @@ export async function screenPoint(page, cssX, cssY) {
 /** Toucher réel au centre d'un élément (amené à l'écran d'abord). `holdMs` : doigt maintenu.
  * Sans attendre la fin si `background` (pour lire l'état du jeu pendant l'appui). */
 export async function tapOn(page, sel, { holdMs = 0, background = false, fx = 0.5, fy = 0.5 } = {}) {
-  await page.evaluate((s) => document.querySelector(s)?.scrollIntoView({ block: 'center', inline: 'center' }), sel);
+  // « text=Jouer » : le bouton (ou lien) visible dont le texte commence par « Jouer »
+  const find = (s) => (s.startsWith('text=') ? [...document.querySelectorAll('button, a, [role=button]')].find((e) => e.offsetParent && e.textContent.trim().startsWith(s.slice(5))) : document.querySelector(s));
+  await page.evaluate(([f, s]) => new Function(`return ${f}`)()(s)?.scrollIntoView({ block: 'center', inline: 'center' }), [find.toString(), sel]);
   await sleep(400);
   const r = await page.evaluate(
-    ([s, fx, fy]) => {
-      const el = document.querySelector(s);
+    ([f, s, fx, fy]) => {
+      const el = new Function(`return ${f}`)()(s);
       if (!el) return null;
       const b = el.getBoundingClientRect();
       const x = b.x + b.width * fx,
@@ -68,7 +70,7 @@ export async function tapOn(page, sel, { holdMs = 0, background = false, fx = 0.
       const hit = document.elementFromPoint(x, y);
       return { x, y, ok: !!hit && (hit === el || el.contains(hit)), hit: hit ? `${hit.tagName}.${hit.className}` : 'rien' };
     },
-    [sel, fx, fy],
+    [find.toString(), sel, fx, fy],
   );
   if (!r) return check(false, `élément ${sel} absent`);
   const p = await screenPoint(page, r.x, r.y);
@@ -83,7 +85,7 @@ export async function tapOn(page, sel, { holdMs = 0, background = false, fx = 0.
 export async function diag(what) {
   const focus = (await sh('dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -2')).trim().replace(/\s+/g, ' ');
   const tag = PKG.split('.').pop();
-  const re = new RegExp(`Capacitor/AppPlugin|Capacitor/Console|Firing change|backButton|ANR in|not responding|AndroidRuntime|ActivityTaskManager.*(${tag}|finish)|${tag}.*(died|Kill)|InputDispatcher.*(drop|focus)|${tag.toUpperCase()}`);
+  const re = new RegExp(`Capacitor/AppPlugin|Capacitor/Console|Firing change|backButton|ANR in|not responding|AndroidRuntime|Fatal signal|lowmemorykiller|lmkd|chromium.*(crash|Renderer)|has died|ActivityTaskManager.*(${tag}|finish)|${tag}.*(died|Kill)|InputDispatcher.*(drop|focus)|${tag.toUpperCase()}`);
   const log = (await sh('logcat -d -v time'))
     .split('\n')
     .filter((l) => !/AppsFilter|ImeTracker|InputMethod/.test(l) && re.test(l))
@@ -152,7 +154,7 @@ export async function finish(error) {
     await diag("après l'interruption").catch(() => {});
   }
   const log = await sh('logcat -d').catch(() => '');
-  const crash = log.split('\n').filter((l) => /FATAL EXCEPTION|AndroidRuntime.*dev\.kevin/.test(l));
+  const crash = log.split('\n').filter((l) => /FATAL EXCEPTION|AndroidRuntime.*dev\.kevin|Fatal signal|Force removing ActivityRecord.*dev\.kevin.*app died/.test(l));
   check(crash.length === 0, `aucun plantage natif${crash.length ? ' : ' + crash.slice(0, 2).join(' | ') : ''}`);
   const jsErr = log.split('\n').filter((l) => /Capacitor\/Console/.test(l) && /\sE\s|Uncaught|TypeError|ReferenceError/.test(l));
   check(jsErr.length === 0, `aucune erreur JavaScript${jsErr.length ? ' : ' + jsErr.slice(0, 3).join(' | ') : ''}`);
