@@ -146,7 +146,8 @@ export async function rotate(page, r) {
 
 /** L'appli est-elle encore au premier plan ? */
 export async function inForeground() {
-  return (await sh('dumpsys activity activities | grep -E "topResumedActivity|ResumedActivity" | head -3')).includes(PKG);
+  // Fenêtre qui a le focus (plus sûr que la liste des activités, qui garde la dernière reprise).
+  return (await sh('dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -2')).includes(PKG);
 }
 
 /** Cadence d'images mesurée pendant 3 s dans la page. */

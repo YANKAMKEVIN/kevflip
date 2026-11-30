@@ -102,14 +102,13 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          # Image Android de base (AOSP, sans services Google) : bien plus légère sur l'émulateur
-          # logiciel. Avec google_apis, les services Google mouraient faute de mémoire et Android
-          # tuait l'appli avec eux (« depends on provider …FontsProvider in dying proc »).
-          target: default
+          target: google_apis
           arch: x86_64
           profile: pixel_7
           cores: 4
-          ram-size: 4096M
+          # Mémoire large : à 4 Go, les services Google mouraient faute de mémoire et Android tuait
+          # l'appli avec eux (« depends on provider …FontsProvider in dying proc »).
+          ram-size: 6144M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: npm run mobile:test -- kevflip-debug.apk
