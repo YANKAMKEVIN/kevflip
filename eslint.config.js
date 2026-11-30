@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'e2e/out', 'scratch', 'android'] },
+  { ignores: ['dist', 'node_modules', 'e2e/out', 'scratch', 'android', 'ios'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
