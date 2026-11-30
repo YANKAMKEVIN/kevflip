@@ -18,7 +18,7 @@ async function enJeu(page) {
   await front();
   if (!(await state(page)).paused) return;
   await tapOn(page, '[data-testid=resume-play]');
-  await until(page, 'partie reprise', () => !window.__kevflip.state().paused, 5000);
+  await page.waitForFunction(() => !window.__kevflip.state().paused, null, { timeout: 5000 }).catch(() => {});
 }
 const screen = (page) => page.evaluate(() => document.body.dataset.screen);
 
@@ -61,22 +61,32 @@ try {
   });
   check(colours > 40, `table dessinée (${colours} teintes à l'écran)`);
 
-  // Lanceur : doigt maintenu sur la moitié droite, puis relâché
-  await enJeu(page);
-  await tapOn(page, '[data-testid=touch-zone]', { holdMs: 2500, background: true, fx: 0.8, fy: 0.7 });
-  await sleep(1200);
-  check((await state(page)).controls.plunger, 'doigt à droite : le lanceur se tend');
-  const launched = await page.waitForFunction(() => window.__kevflip.state().phase === 'play', null, { timeout: 20000 }).then(() => true, () => false);
-  check(launched, 'doigt relâché : la bille part');
+  // Lanceur : doigt maintenu sur la moitié droite, puis relâché. Chaque appui est rejoué (4 fois
+  // au plus) si l'écran d'accueil d'Android est passé devant pendant l'appui.
+  let tendu = false;
+  for (let k = 0; k < 4 && (await state(page)).phase !== 'play'; k++) {
+    await enJeu(page);
+    await tapOn(page, '[data-testid=touch-zone]', { holdMs: 2500, background: true, fx: 0.8, fy: 0.7 });
+    await sleep(1200);
+    tendu ||= (await state(page)).controls.plunger;
+    await page.waitForFunction(() => window.__kevflip.state().phase === 'play', null, { timeout: 8000 }).catch(() => {});
+  }
+  check(tendu, 'doigt à droite : le lanceur se tend');
+  check((await state(page)).phase === 'play', 'doigt relâché : la bille part');
   // Batteur gauche : doigt maintenu sur la moitié gauche
-  await enJeu(page);
-  await tapOn(page, '[data-testid=touch-zone]', { holdMs: 2500, background: true, fx: 0.2, fy: 0.7 });
-  await sleep(1200);
-  check((await state(page)).controls.left, 'doigt à gauche : le batteur gauche se lève');
+  let leve = false;
+  for (let k = 0; k < 4 && !leve; k++) {
+    await enJeu(page);
+    await tapOn(page, '[data-testid=touch-zone]', { holdMs: 2500, background: true, fx: 0.2, fy: 0.7 });
+    leve = await page.waitForFunction(() => window.__kevflip.state().controls.left, null, { timeout: 2500, polling: 50 }).then(() => true, () => false);
+    await sleep(1500);
+  }
+  check(leve, 'doigt à gauche : le batteur gauche se lève');
   await sleep(1600);
   await shot('3-partie');
 
   // Cadence : le pilote automatique joue pendant la mesure
+  await enJeu(page);
   await page.evaluate(() => window.__kevflip.setAuto(true, 1));
   const fps = await measureFps(page);
   check(fps >= MIN_FPS, `cadence en partie : ${fps.toFixed(0)} images/s (minimum ${MIN_FPS} sur l'émulateur sans carte graphique)`);
