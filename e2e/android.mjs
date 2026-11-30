@@ -7,10 +7,19 @@
  * Lancer : npm run mobile:test -- [chemin/vers/app.apk]
  * (APK de debug par défaut : il autorise l'inspection de la WebView par adb)
  */
-import { back, check, diag, finish, homeAndBack, inForeground, launch, measureFps, MIN_FPS, rotate, sh, shot, sleep, tapOn, until, VERSION } from './android-kit.mjs';
+import { back, check, diag, finish, front, homeAndBack, inForeground, launch, measureFps, MIN_FPS, rotate, sh, shot, sleep, tapOn, until, VERSION } from './android-kit.mjs';
 
 const APK = process.argv[2] || 'android/app/build/outputs/apk/debug/app-debug.apk';
 const state = (page) => page.evaluate(() => window.__kevflip.state());
+/** Appli au premier plan et partie en cours : sur l'émulateur, quand l'écran d'accueil d'Android
+ * repasse devant, l'appli se met en pause comme sur un vrai téléphone ; on reprend alors la partie
+ * au doigt, comme un joueur, avant de toucher la table. */
+async function enJeu(page) {
+  await front();
+  if (!(await state(page)).paused) return;
+  await tapOn(page, '[data-testid=resume-play]');
+  await until(page, 'partie reprise', () => !window.__kevflip.state().paused, 5000);
+}
 const screen = (page) => page.evaluate(() => document.body.dataset.screen);
 
 let error = null;
@@ -53,12 +62,14 @@ try {
   check(colours > 40, `table dessinée (${colours} teintes à l'écran)`);
 
   // Lanceur : doigt maintenu sur la moitié droite, puis relâché
+  await enJeu(page);
   await tapOn(page, '[data-testid=touch-zone]', { holdMs: 2500, background: true, fx: 0.8, fy: 0.7 });
   await sleep(1200);
   check((await state(page)).controls.plunger, 'doigt à droite : le lanceur se tend');
   const launched = await page.waitForFunction(() => window.__kevflip.state().phase === 'play', null, { timeout: 20000 }).then(() => true, () => false);
   check(launched, 'doigt relâché : la bille part');
   // Batteur gauche : doigt maintenu sur la moitié gauche
+  await enJeu(page);
   await tapOn(page, '[data-testid=touch-zone]', { holdMs: 2500, background: true, fx: 0.2, fy: 0.7 });
   await sleep(1200);
   check((await state(page)).controls.left, 'doigt à gauche : le batteur gauche se lève');
