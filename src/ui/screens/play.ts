@@ -3,15 +3,17 @@ import { Session } from '../../app/session';
 import { Autopilot } from '../../bot/autopilot';
 import { fmtScore } from '../../core/format';
 import { Input } from '../../input/input';
-import { achievementById } from '../../meta/achievements';
-import { addRecord, recordGame, recordRank, records } from '../../meta/progression';
+import { guideLearned, guideStep, guideView } from '../../meta/guide';
+import { records } from '../../meta/progression';
 import { DmdDirector, DmdView } from '../../render/dmd';
 import { Renderer } from '../../render/renderer';
 import { getTable } from '../../tables/index';
 import type { TableDef } from '../../tables/types';
 import { artUrl, loadArt } from '../art';
 import { button, h, setScreen } from '../dom';
+import { GuideLayer } from '../guideLayer';
 import { renderSettings } from './menus';
+import { renderVerdict } from './verdict';
 
 /** Écran de jeu : table, afficheur à points, état de mission, pause et fin de partie. */
 export class PlayScreen {
@@ -37,6 +39,10 @@ export class PlayScreen {
   private frameTimes: number[] = [];
   private ro: ResizeObserver | null = null;
   private disposed = false;
+  private guide = new GuideLayer();
+  /** Place de la table dans la zone de jeu (pixels CSS) : échelle et coin haut gauche. */
+  private place = { scale: 1, ox: 0, oy: 0 };
+  private readonly touch = typeof matchMedia === 'function' && matchMedia('(hover: none), (pointer: coarse)').matches;
 
   constructor(
     private app: App,
@@ -66,6 +72,7 @@ export class PlayScreen {
         h('button', { class: 'hud-btn', 'aria-label': 'Secouer', 'data-testid': 'nudge', onclick: () => this.nudge(Math.random() < 0.5 ? -1 : 1) }, '⇆'),
       )),
       h('div', { class: 'touch-hint', 'data-testid': 'touch-hint' }, h('span', {}, 'Batteur gauche'), h('span', {}, 'Batteur droit · lanceur')),
+      this.guide.el,
       this.fpsEl,
     );
     this.missionList = h('ol', { class: 'mission-list' });
@@ -138,7 +145,8 @@ export class PlayScreen {
     this.canvas.style.height = `${Math.floor(hgt)}px`;
     // Boutons collés au bord droit de la table (ou dans la marge s'il y en a).
     const side = (r.width - w) / 2;
-    this.hud.style.right = side > 52 ? `${side - 50}px` : `${side + 8}px`;
+    this.hud.style.right = side > 56 ? `${side - 54}px` : `${side + 8}px`;
+    this.place = { scale: w / this.def.width, ox: this.canvas.offsetLeft, oy: this.canvas.offsetTop };
     this.renderer.resize(Math.floor(w), Math.floor(hgt));
     this.dmdView.resize();
   }
@@ -158,6 +166,7 @@ export class PlayScreen {
     this.dmdView.draw(this.dmd.buf);
     this.renderer.draw(this.session, this.session.paused ? 0 : dt);
     this.updateStatus();
+    this.updateGuide();
     this.autosave();
     this.perf(dt);
     if (g.phase === 'over' && !this.finished) {
@@ -212,7 +221,20 @@ export class PlayScreen {
     items.push(`<li class="${g.wizardT > 0 ? 'active' : ''} wizard">${this.def.wizard.name}</li>`);
     const html = items.join('');
     if (this.missionList.innerHTML !== html) this.missionList.innerHTML = html;
-    this.tableWrap.classList.toggle('show-hint', g.phase === 'plunge' && g.ball === 1 && this.session.time < 8);
+    this.tableWrap.classList.toggle('show-hint', this.app.profile.guide && g.phase === 'plunge' && g.ball === 1 && this.session.time < 8);
+  }
+
+  /** Premier geste guidé : main fantôme sur le lanceur puis sur les batteurs, jusqu'au premier coup de batteur. */
+  private updateGuide(): void {
+    const s = this.session;
+    const step = guideStep({ done: this.app.profile.guide, phase: s.game.phase, plungerReady: !!s.world.plungerBall(), holding: s.controls.plunger, auto: !!s.autopilot, paused: s.paused || this.finished });
+    if (guideLearned(step, s.controls)) {
+      this.app.profile.guide = true;
+      this.app.save();
+      this.guide.update(null, 1, 0, 0);
+      return;
+    }
+    this.guide.update(step ? guideView(step, this.def, this.touch) : null, this.place.scale, this.place.ox, this.place.oy);
   }
 
   /** Sauvegarde de reprise au début de chaque bille. */
@@ -300,76 +322,13 @@ export class PlayScreen {
     this.overlay.replaceChildren();
   }
 
-  /** Fin de partie : statistiques, succès, déblocages, saisie des initiales. */
+  /** Fin de partie : le profil est mis à jour et l'écran de verdict s'ouvre par-dessus la table. */
   private gameOver(): void {
     this.finished = true;
-    const app = this.app;
     const g = this.session.game;
-    const summary = { ...g.summary, score: g.score };
-    const rank = recordRank(app.profile, this.def.id, g.score);
-    const news = recordGame(app.profile, summary);
-    app.save();
+    this.guide.update(null, 1, 0, 0);
     setScreen('gameover');
-    const achList = news.achievements.map((id) => achievementById(id)).filter((a) => !!a);
-    const panel = h(
-      'div',
-      { class: 'overlay-panel over-panel' },
-      h('p', { class: 'muted' }, this.def.name),
-      h('h2', {}, 'Fin de partie'),
-      h('p', { class: 'final-score', 'data-testid': 'final-score' }, fmtScore(g.score)),
-      h(
-        'div',
-        { class: 'over-stats' },
-        h('span', {}, `${summary.missions} mission${summary.missions > 1 ? 's' : ''}`),
-        h('span', {}, `${summary.ramps} rampe${summary.ramps > 1 ? 's' : ''}`),
-        h('span', {}, `${summary.jackpots} jackpot${summary.jackpots > 1 ? 's' : ''}`),
-        h('span', {}, `combo x${Math.max(1, summary.maxCombo)}`),
-      ),
-      achList.length ? h('div', { class: 'news' }, h('h4', {}, 'Succès débloqués'), ...achList.map((a) => h('p', { class: 'ach-new' }, `★ ${a!.name}`))) : null,
-      news.unlocked.length ? h('div', { class: 'news unlock', 'data-testid': 'unlocked' }, ...news.unlocked.map((id) => h('p', {}, `Nouvelle table ouverte : ${getTable(id).name}`))) : null,
-    );
-    const actions = h(
-      'div',
-      { class: 'over-actions' },
-      button('Rejouer', () => app.go('game', this.def.id), { testid: 'replay', cls: 'primary' }),
-      button('Changer de table', () => app.go('tables'), { testid: 'to-tables' }),
-      button('Menu', () => app.go('title'), { testid: 'to-title', cls: 'ghost' }),
-    );
-    if (rank >= 0) {
-      panel.append(this.initialsEntry(rank, g.score, actions));
-    } else panel.append(actions);
-    this.showOverlay(panel);
-  }
-
-  private initialsEntry(rank: number, score: number, actions: HTMLElement): HTMLElement {
-    const app = this.app;
-    const letters = (app.profile.lastInitials + 'AAA').slice(0, 3).split('');
-    const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-    const slots = letters.map((_, i) => {
-      const el = h('span', { class: 'ini-letter', 'data-testid': `ini-${i}` }, letters[i]);
-      const shift = (d: number): void => {
-        const k = (ABC.indexOf(letters[i]) + d + ABC.length) % ABC.length;
-        letters[i] = ABC[k];
-        el.textContent = letters[i];
-      };
-      return h('div', { class: 'ini-slot' }, h('button', { class: 'ini-btn', onclick: () => shift(-1), 'aria-label': 'Lettre précédente' }, '▲'), el, h('button', { class: 'ini-btn', onclick: () => shift(1), 'aria-label': 'Lettre suivante' }, '▼'));
-    });
-    const box = h(
-      'div',
-      { class: 'initials', 'data-testid': 'initials' },
-      h('h4', {}, `Nouveau record · ${rank + 1}${rank === 0 ? 'er' : 'e'} place !`),
-      h('div', { class: 'ini-row' }, ...slots),
-      button(
-        'Valider',
-        () => {
-          addRecord(app.profile, this.def.id, letters.join(''), score);
-          app.save();
-          box.replaceWith(h('p', { class: 'saved', 'data-testid': 'record-saved' }, `Record enregistré : ${letters.join('')}`), actions);
-        },
-        { testid: 'ini-ok', cls: 'primary' },
-      ),
-    );
-    return box;
+    this.showOverlay(renderVerdict(this.app, this.def, { ...g.summary, score: g.score }));
   }
 
   /** Accès de test : état, pilote automatique, accélération. */
@@ -377,7 +336,7 @@ export class PlayScreen {
     (window as unknown as { __kevflip: unknown }).__kevflip = {
       state: () => {
         const g = this.session.game;
-        return { table: this.def.id, phase: g.phase, ball: g.ball, score: g.score, balls: this.session.world.balls.length, mission: g.mission?.index ?? -1, missionsDone: g.missionsDone, multiball: g.multiball, paused: this.session.paused, finished: this.finished, quality: this.renderer.quality, controls: { ...this.session.controls }, pull: this.session.pull, flippers: this.session.world.flippers.map((f) => f.angle) };
+        return { table: this.def.id, phase: g.phase, ball: g.ball, score: g.score, balls: this.session.world.balls.length, mission: g.mission?.index ?? -1, missionsDone: g.missionsDone, multiball: g.multiball, paused: this.session.paused, finished: this.finished, quality: this.renderer.quality, guide: this.guide.shown ? (this.guide.el.dataset.step ?? null) : null, controls: { ...this.session.controls }, pull: this.session.pull, flippers: this.session.world.flippers.map((f) => f.angle) };
       },
       setAuto: (on: boolean, speed = 1) => {
         this.session.autopilot = on ? new Autopilot(this.session.rng) : null;

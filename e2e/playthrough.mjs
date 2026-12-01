@@ -10,7 +10,8 @@ import { existsSync, mkdirSync } from 'node:fs';
 
 const OUT = 'e2e/out';
 mkdirSync(OUT, { recursive: true });
-const PORT = 4181;
+// E2E_PORT : autre port quand celui par défaut est pris (machine partagée avec d'autres jeux).
+const PORT = Number(process.env.E2E_PORT) || 4181;
 const BASE = process.env.BASE_URL ?? `http://localhost:${PORT}/`;
 let server = null;
 const log = (...a) => console.log('[e2e]', ...a);
@@ -22,10 +23,17 @@ async function startServer() {
   if (process.env.BASE_URL) return;
   server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
   for (let i = 0; i < 60; i++) {
+    let html = null;
     try {
-      if ((await fetch(BASE)).ok) return;
+      const res = await fetch(BASE);
+      if (res.ok) html = await res.text();
     } catch {
       /* attente */
+    }
+    if (html !== null) {
+      // Un autre jeu peut déjà répondre sur ce port : on ne teste que KEVFLIP.
+      if (!html.includes('<title>KEVFLIP</title>')) fail(`le port ${PORT} sert un autre jeu : relancer avec E2E_PORT=<port libre>`);
+      return;
     }
     await new Promise((r) => setTimeout(r, 500));
   }
@@ -95,7 +103,7 @@ async function desktop(browser) {
   log('menus et réglages OK');
 
   // Choix de table : seule la première est ouverte.
-  await click(page, 'play');
+  await click(page, 'tables');
   await waitScreen(page, 'tables');
   if (!(await page.locator('[data-testid=table-forge]').evaluate((e) => e.classList.contains('locked')))) fail('la Forge devrait être verrouillée');
   if ((await page.locator('[data-testid=table-forge] [data-testid=unlock-progress]').count()) !== 1) fail('jauge d’ouverture absente sur la Forge');
@@ -162,7 +170,7 @@ async function desktop(browser) {
   // Toutes les tables, dessinées et jouables.
   await unlockAll(page);
   await page.reload();
-  await click(page, 'play');
+  await click(page, 'tables');
   await waitScreen(page, 'tables');
   await shot(page, '08_tables_ouvertes');
   for (const id of ['lagon', 'forge', 'jardin', 'neon']) {
@@ -177,7 +185,7 @@ async function desktop(browser) {
     await page.keyboard.press('Escape');
     await click(page, 'quit');
     await waitScreen(page, 'title');
-    await click(page, 'play');
+    await click(page, 'tables');
     await waitScreen(page, 'tables');
     log(`table ${id} OK`);
   }
@@ -191,8 +199,8 @@ async function mobile(browser) {
   await page.goto(BASE);
   await waitScreen(page, 'title');
   await shot(page, '20_mobile_titre');
+  // « Jouer » mène droit à la table (un seul toucher avant la première bille).
   await click(page, 'play');
-  await click(page, 'table-lagon');
   await waitScreen(page, 'game');
   await page.waitForTimeout(400);
   const box = await page.locator('[data-testid=touch-zone]').boundingBox();

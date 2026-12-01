@@ -2,6 +2,7 @@ import type { GameSummary } from '../rules/types';
 import type { Profile, RecordEntry } from '../save/save';
 import { allTables, getTable } from '../tables/index';
 import { checkAchievements } from './achievements';
+import type { NextGoal } from './praise';
 
 export const RECORDS_PER_TABLE = 5;
 
@@ -80,4 +81,21 @@ export function recordGame(p: Profile, s: GameSummary): { achievements: string[]
   const tmp: Profile = { ...p, records: { ...p.records, [s.tableId]: [...(p.records[s.tableId] ?? []), { initials: '---', score: s.score, date: Date.now() }] } };
   const unlocked = unlockedTables(tmp).filter((id) => !before.includes(id));
   return { achievements, unlocked };
+}
+
+/**
+ * Prochain objectif après une partie à `score` points : la place suivante au tableau ou la table
+ * à ouvrir depuis celle-ci, selon ce qui est le plus proche. À appeler avant d'inscrire le record.
+ */
+export function nextGoal(p: Profile, tableId: string, score: number): NextGoal {
+  const goals: Exclude<NextGoal, { kind: 'sommet' }>[] = [];
+  const list = records(p, tableId);
+  const rank = recordRank(p, tableId, score);
+  if (rank < 0) goals.push({ kind: 'entree', missing: list[list.length - 1].score - score + 1 });
+  else if (rank > 0) goals.push({ kind: 'place', place: rank, missing: list[rank - 1].score - score + 1 });
+  for (const t of allTables()) {
+    if (t.unlock && t.unlock.table === tableId && score < t.unlock.score && !isUnlocked(p, t.id)) goals.push({ kind: 'table', name: t.name, missing: t.unlock.score - score });
+  }
+  if (!goals.length) return { kind: 'sommet' };
+  return goals.reduce((a, b) => (b.missing < a.missing ? b : a));
 }

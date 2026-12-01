@@ -35,13 +35,14 @@ try {
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'portrait : aucun débordement horizontal');
   await shot('1-titre');
 
-  // Menus au doigt : Jouer, puis le bouton retour revient au titre.
-  await tapOn(page, '[data-testid=play]');
-  await until(page, 'choix des tables au toucher de « Jouer »', () => document.body.dataset.screen === 'tables');
+  // Menus au doigt : Tables, puis le bouton retour revient au titre. (« Jouer » mène droit à la
+  // première bille ; le choix des tables est le bouton discret du bas.)
+  await tapOn(page, '[data-testid=tables]');
+  await until(page, 'choix des tables au toucher de « Tables »', () => document.body.dataset.screen === 'tables');
   await back();
   if (!(await until(page, 'retour depuis les tables : écran titre', () => document.body.dataset.screen === 'title', 8000))) await diag('retour depuis les tables');
   else check(true, 'retour depuis les tables : écran titre');
-  await tapOn(page, '[data-testid=play]');
+  await tapOn(page, '[data-testid=tables]');
   await until(page, 'choix des tables', () => document.body.dataset.screen === 'tables');
   await shot('2-tables');
 

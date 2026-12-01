@@ -82,6 +82,8 @@ export class Input {
 
   private onDown = (e: PointerEvent): void => {
     if (!this.hooks.controls()) return;
+    // Un bouton posé sur la table (pause, secouer) garde son toucher : ni batteur, ni capture du pointeur.
+    if (e.target instanceof Element && e.target.closest('button')) return;
     e.preventDefault();
     this.gesture();
     const r = this.zone.getBoundingClientRect();

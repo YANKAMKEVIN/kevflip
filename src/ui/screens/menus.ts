@@ -1,4 +1,4 @@
-import type { App } from '../../app/app';
+import type { App, ScreenName } from '../../app/app';
 import { fmtDuration, fmtScore } from '../../core/format';
 import { ACHIEVEMENTS } from '../../meta/achievements';
 import { bestScore, isUnlocked, records } from '../../meta/progression';
@@ -10,31 +10,40 @@ function backBar(app: App, title: string): HTMLElement {
   return h('header', { class: 'bar' }, button('‹ Retour', () => app.go('title'), { testid: 'back', cls: 'ghost' }), h('h2', {}, title), h('span', { class: 'bar-spacer' }));
 }
 
+/**
+ * Accueil : un seul gros bouton d'action sous le pouce (« Jouer » ou « Reprendre »), qui mène droit
+ * à la table. Tables, records, succès, aide et réglages restent en boutons discrets en bas d'écran.
+ */
 export function renderTitle(app: App): void {
   setScreen('title');
   const p = app.profile;
   const resume = p.resume;
+  const table = getTable(resume ? resume.tableId : isUnlocked(p, p.lastTable) ? p.lastTable : 'lagon');
+  const play = (): void => {
+    app.audio.unlock();
+    if (resume) app.resume();
+    else app.go('game', table.id);
+  };
+  const cta = h(
+    'button',
+    { class: 'btn primary cta', 'data-testid': resume ? 'resume' : 'play', onclick: play },
+    h('span', { class: 'cta-label' }, resume ? 'Reprendre' : 'Jouer'),
+    h('span', { class: 'cta-sub' }, resume ? `${table.name} · bille ${resume.ball}` : table.name),
+  );
+  const link = (label: string, screen: ScreenName): HTMLButtonElement => button(label, () => app.go(screen), { testid: screen, cls: 'quiet' });
   const screen = h(
     'section',
     { class: 'screen title-screen', style: artBg('titre', 0.35) },
     h(
       'div',
-      { class: 'title-inner' },
+      { class: 'title-top' },
       h('h1', { class: 'logo', 'data-testid': 'logo' }, h('span', { class: 'logo-kev' }, 'KEV'), h('span', { class: 'logo-flip' }, 'FLIP')),
       h('p', { class: 'tagline' }, 'Quatre tables peintes. Une bille d’argent.'),
-      h(
-        'nav',
-        { class: 'menu' },
-        resume ? button(`Reprendre · ${getTable(resume.tableId).name} · bille ${resume.ball}`, () => app.resume(), { testid: 'resume', cls: 'primary' }) : null,
-        button('Jouer', () => app.go('tables'), { testid: 'play', cls: resume ? '' : 'primary' }),
-        button('Records', () => app.go('records'), { testid: 'records' }),
-        button('Succès', () => app.go('achievements'), { testid: 'achievements' }),
-        button('Comment jouer', () => app.go('howto'), { testid: 'howto' }),
-        button('Réglages', () => app.go('settings'), { testid: 'settings' }),
-      ),
-      h('p', { class: 'title-stats' }, p.stats.games ? `${p.stats.games} partie${p.stats.games > 1 ? 's' : ''} · ${fmtDuration(p.playTime)} de jeu · ${p.achievements.length}/${ACHIEVEMENTS.length} succès` : 'Clavier, manette ou tactile'),
+      p.stats.games ? h('p', { class: 'title-stats' }, `${p.stats.games} partie${p.stats.games > 1 ? 's' : ''} · ${fmtDuration(p.playTime)} de jeu · ${p.achievements.length}/${ACHIEVEMENTS.length} succès`) : null,
       app.notice ? h('p', { class: 'notice', 'data-testid': 'notice' }, app.notice) : null,
     ),
+    h('div', { class: 'title-cta' }, cta),
+    h('nav', { class: 'title-nav', 'aria-label': 'Menu' }, link('Tables', 'tables'), link('Records', 'records'), link('Succès', 'achievements'), link('Aide', 'howto'), link('Réglages', 'settings')),
   );
   app.notice = null;
   app.root.append(screen);
@@ -96,15 +105,20 @@ export function renderTables(app: App): void {
 export function renderRecords(app: App, tableId?: string): void {
   setScreen('records');
   const current = tableId ?? app.profile.lastTable ?? 'lagon';
+  const tab = (label: string, id: string): HTMLButtonElement => {
+    const b = button(label, () => app.go('records', id), { testid: `rec-tab-${id}`, cls: id === current ? 'tab active' : 'tab' });
+    b.setAttribute('aria-pressed', String(id === current));
+    return b;
+  };
   const tabs = h(
     'div',
     { class: 'tabs' },
-    ...allTables().map((t) => button(t.name.replace(/^(Le |La )/, ''), () => app.go('records', t.id), { testid: `rec-tab-${t.id}`, cls: t.id === current ? 'tab active' : 'tab' })),
+    ...allTables().map((t) => tab(t.name.replace(/^(Le |La )/, ''), t.id)),
   );
   const t = getTable(current);
   const list = records(app.profile, current);
   const rows = list.map((r, i) =>
-    h('li', { class: `rec ${r.date ? 'mine' : ''}` }, h('span', { class: 'rank' }, `${i + 1}`), h('span', { class: 'ini' }, r.initials), h('span', { class: 'sc' }, fmtScore(r.score)), h('span', { class: 'dt' }, r.date ? new Date(r.date).toLocaleDateString('fr-FR') : 'maison')),
+    h('li', { class: `rec ${r.date ? 'mine' : ''}` }, h('span', { class: 'rank' }, `${i + 1}`), h('span', { class: 'ini' }, r.initials), h('span', { class: 'sc' }, fmtScore(r.score)), h('span', { class: 'dt' }, r.date ? `★ ${new Date(r.date).toLocaleDateString('fr-FR')}` : 'maison')),
   );
   const st = app.profile.stats;
   const stats = h(
