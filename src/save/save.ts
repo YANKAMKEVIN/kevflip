@@ -5,7 +5,7 @@ import type { GameSnapshot } from '../rules/types';
  * copie de secours restaurée automatiquement si l'enveloppe principale est corrompue,
  * migrations successives entre versions.
  */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 const KEY = 'kevflip.profile';
 const BAK = 'kevflip.profile.bak';
 const SETTINGS_KEY = 'kevflip.settings';
@@ -46,6 +46,8 @@ export interface Profile {
   resume: GameSnapshot | null;
   lastTable: string;
   lastInitials: string;
+  /** Premier geste appris (lanceur puis batteurs) : la main fantôme ne revient plus. */
+  guide: boolean;
 }
 
 export interface Settings {
@@ -93,7 +95,7 @@ export function emptyStats(): Stats {
 }
 
 export function newProfile(now = Date.now()): Profile {
-  return { version: SAVE_VERSION, createdAt: now, updatedAt: now, playTime: 0, records: {}, stats: emptyStats(), achievements: [], resume: null, lastTable: 'lagon', lastInitials: 'KEV' };
+  return { version: SAVE_VERSION, createdAt: now, updatedAt: now, playTime: 0, records: {}, stats: emptyStats(), achievements: [], resume: null, lastTable: 'lagon', lastInitials: 'KEV', guide: false };
 }
 
 /** Somme de contrôle FNV-1a. */
@@ -113,6 +115,11 @@ export const MIGRATIONS: Record<number, Migration> = {
   1: (d) => {
     const stats = (d.stats ?? {}) as Record<string, unknown>;
     return { ...d, version: 2, resume: null, lastInitials: 'KEV', stats: { ...emptyStats(), ...stats, superJackpots: 0 } };
+  },
+  // v2 → v3 : premier geste guidé. Qui a déjà terminé une partie sait jouer : pas de main fantôme.
+  2: (d) => {
+    const games = (d.stats as { games?: unknown } | undefined)?.games;
+    return { ...d, version: 3, guide: typeof games === 'number' && games > 0 };
   },
 };
 
@@ -134,6 +141,7 @@ export function validate(d: Record<string, unknown>): void {
   if (typeof d.records !== 'object' || d.records === null) throw new Error('Records absents');
   if (typeof d.stats !== 'object' || d.stats === null) throw new Error('Statistiques absentes');
   if (!Array.isArray(d.achievements)) throw new Error('Succès corrompus');
+  if (typeof d.guide !== 'boolean') throw new Error('Guide du premier geste absent');
   for (const list of Object.values(d.records as Record<string, unknown>)) {
     if (!Array.isArray(list)) throw new Error('Table de records corrompue');
     for (const r of list as RecordEntry[]) if (typeof r.score !== 'number' || !Number.isFinite(r.score)) throw new Error('Score invalide');

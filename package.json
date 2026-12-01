@@ -1,6 +1,6 @@
 {
   "name": "kevflip",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "private": true,
   "description": "KEVFLIP — flipper original à quatre tables peintes",
   "type": "module",
@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "e2e": "node e2e/playthrough.mjs",
+    "e2e": "node e2e/playthrough.mjs && node e2e/grille.mjs",
+    "e2e:grille": "node e2e/grille.mjs",
     "ci": "npm run typecheck && npm run lint && npm test && npm run build && npm run e2e",
     "mobile:sync": "npm run build && node mobile/check-dist.mjs && cap sync android",
     "mobile:icones": "node mobile/icones.mjs",

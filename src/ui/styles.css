@@ -7,6 +7,9 @@
   --accent: #ffcf5a;
   --accent2: #3ee6d0;
   --gold: #ffcf5a;
+  --danger: #ff8a8a;
+  /* Plaque sombre sous un texte posé sur une illustration : garde 4,5:1 quel que soit le décor. */
+  --plate: rgba(7, 5, 14, 0.82);
   --display: 'Bungee', Impact, sans-serif;
   --body: 'Outfit', system-ui, sans-serif;
 }
@@ -78,8 +81,16 @@ body[data-screen='gameover'] {
 .btn.ghost {
   background: transparent;
 }
+/* Bouton discret : tout ce qui n'est pas l'action principale de l'écran. */
+.btn.quiet {
+  min-height: 48px;
+  padding: 6px 8px;
+  font-size: 13px;
+  background: var(--plate);
+  backdrop-filter: none;
+}
 .btn.danger {
-  color: #ff8a8a;
+  color: var(--danger);
   border-color: rgba(255, 120, 120, 0.4);
 }
 .btn[disabled] {
@@ -106,6 +117,7 @@ body[data-screen='gameover'] {
 }
 .bar .btn {
   width: 96px;
+  min-height: 44px;
   padding: 10px;
 }
 
@@ -129,12 +141,16 @@ body[data-screen='gameover'] {
 
 /* ————— Titre ————— */
 .title-screen {
-  display: grid;
-  place-items: center;
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
   text-align: center;
 }
-.title-inner {
-  width: min(440px, 100%);
+.title-top {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: max(11%, env(safe-area-inset-top));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -158,26 +174,88 @@ body[data-screen='gameover'] {
   background-clip: text;
   color: transparent;
 }
-.tagline {
-  margin: 0 0 18px;
-  font-size: 17px;
-  color: #e6dcff;
-  text-shadow: 0 2px 8px #000;
+.tagline,
+.title-stats,
+.notice {
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--plate);
 }
-.menu {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
+.tagline {
+  font-size: 16px;
+  color: #e6dcff;
 }
 .title-stats {
   font-size: 13px;
   color: var(--muted);
-  text-shadow: 0 1px 4px #000;
 }
 .notice {
   font-size: 13px;
   color: #ffd27a;
+}
+/* Le bouton d'action : centré entre 72 et 79 % de la hauteur, sous le pouce. */
+.title-cta {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 75.5%;
+  transform: translateY(-50%);
+  display: flex;
+  justify-content: center;
+}
+.btn.cta {
+  width: min(340px, 100%);
+  min-height: 64px;
+  padding: 10px 20px;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-shadow:
+    0 8px 30px rgba(255, 160, 60, 0.45),
+    inset 0 -4px 0 rgba(120, 50, 0, 0.28);
+  animation: cta-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+.cta-label {
+  font: 800 24px/1 var(--body);
+  letter-spacing: 0.5px;
+}
+.cta-sub {
+  font: 600 13px/1 var(--body);
+}
+@keyframes cta-in {
+  from {
+    transform: scale(0.86);
+  }
+}
+.title-nav {
+  position: absolute;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(440px, calc(100% - 24px));
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+/* Téléphone couché : le logo se tasse pour laisser le bouton respirer. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .title-top {
+    top: max(4%, env(safe-area-inset-top));
+    gap: 6px;
+  }
+  .logo {
+    font-size: 64px;
+  }
+  .btn.cta {
+    min-height: 56px;
+  }
+  .title-stats {
+    display: none;
+  }
 }
 
 /* ————— Choix de table ————— */
@@ -294,12 +372,17 @@ body[data-screen='gameover'] {
   margin: 0 auto 14px;
 }
 .tab {
+  min-height: 44px;
   padding: 9px 14px;
   font-size: 14px;
+  background: var(--plate);
 }
+/* Onglet actif : couleur, gras et trait épais (jamais la couleur seule). */
 .tab.active {
   border-color: var(--gold);
   color: var(--gold);
+  font-weight: 800;
+  box-shadow: inset 0 -4px 0 var(--gold);
 }
 .rec-list {
   list-style: none;
@@ -363,11 +446,15 @@ body[data-screen='gameover'] {
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 12px 14px;
-  opacity: 0.55;
+  border-style: dashed;
 }
+/* Succès obtenu : étoile pleine, cadre plein et nom doré (l'étoile vide dit « à faire »). */
 .ach.got {
-  opacity: 1;
-  border-color: rgba(255, 207, 90, 0.5);
+  border-style: solid;
+  border-color: rgba(255, 207, 90, 0.6);
+}
+.ach.got strong {
+  color: var(--gold);
 }
 .ach-ico {
   font-size: 22px;
@@ -388,11 +475,13 @@ body[data-screen='gameover'] {
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  padding: 10px 0;
+  min-height: 52px;
+  padding: 4px 0;
   border-bottom: 1px solid var(--line);
 }
 .set-row input[type='range'] {
   width: min(220px, 50vw);
+  height: 44px;
   accent-color: var(--gold);
 }
 .set-row input[type='checkbox'] {
@@ -405,6 +494,7 @@ body[data-screen='gameover'] {
   color: var(--ink);
   border: 1px solid var(--line);
   border-radius: 10px;
+  min-height: 44px;
   padding: 8px;
   font: inherit;
 }
@@ -518,8 +608,8 @@ body[data-screen='gameover'] {
   z-index: 2;
 }
 .hud-btn {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.25);
   background: rgba(10, 6, 20, 0.6);
@@ -549,6 +639,105 @@ body[data-screen='gameover'] {
 @media (hover: none) {
   .table-wrap.show-hint .touch-hint {
     opacity: 1;
+  }
+}
+/* ————— Premier geste guidé ————— */
+.guide {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+.guide[hidden],
+.guide-veil[hidden] {
+  display: none;
+}
+.guide-veil {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at var(--gx) var(--gy), transparent 0, transparent var(--gr), rgba(4, 2, 10, 0.72) calc(var(--gr) + 36px));
+}
+.guide-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 3px solid var(--gold);
+  box-shadow:
+    0 0 18px rgba(255, 207, 90, 0.7),
+    inset 0 0 18px rgba(255, 207, 90, 0.35);
+  animation: guide-ring 1.2s ease-in-out infinite;
+}
+.guide-hand {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  transform-origin: 29px 7px;
+  fill: #fff;
+  stroke: #1a0e05;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.7));
+  animation: guide-hold 1.8s ease-in-out infinite;
+}
+.guide[data-step='relacher'] .guide-hand {
+  animation: guide-lift 0.7s ease-in-out infinite;
+}
+.guide[data-step='battre'] .guide-hand {
+  animation: guide-tap 0.9s ease-in-out infinite;
+}
+.guide-text {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: rgba(7, 5, 14, 0.92);
+  border: 1px solid rgba(255, 207, 90, 0.6);
+  color: var(--ink);
+  font: 800 17px/1.25 var(--body);
+  text-align: center;
+}
+/* Poser, maintenir, relâcher : la main appuie longtemps puis se lève. */
+@keyframes guide-hold {
+  0%,
+  100% {
+    transform: translateY(16px) rotate(18deg);
+  }
+  25%,
+  75% {
+    transform: translateY(0) rotate(18deg) scale(0.9);
+  }
+}
+@keyframes guide-lift {
+  0%,
+  100% {
+    transform: translateY(0) rotate(18deg) scale(0.9);
+  }
+  50% {
+    transform: translateY(22px) rotate(18deg);
+  }
+}
+@keyframes guide-tap {
+  0%,
+  100% {
+    transform: translateY(14px);
+  }
+  40% {
+    transform: translateY(0) scale(0.9);
+  }
+}
+@keyframes guide-ring {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.6;
   }
 }
 .fps {
@@ -614,6 +803,9 @@ body[data-screen='gameover'] {
 .mission-list li.active {
   color: var(--gold);
   font-weight: 800;
+}
+.mission-list li.active::after {
+  content: ' ◂ en cours';
 }
 .mission-list li.wizard {
   font-family: var(--display);
@@ -692,11 +884,64 @@ body[data-screen='gameover'] {
   color: var(--accent2);
   font-weight: 800;
 }
+.over-head h2 {
+  margin-top: 2px;
+}
+.over-head p {
+  margin: 0;
+}
+.over-panel.win h2 {
+  color: var(--gold);
+}
+.verdict-line {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+/* La prochaine récompense : dernier élément de la file, signalée par une flèche. */
+.verdict-next {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px dashed color-mix(in srgb, var(--accent2) 60%, transparent);
+  color: var(--accent2);
+  font-weight: 600;
+  font-size: 15px;
+}
+.next-ico {
+  margin-right: 6px;
+}
+/* File d'arrivée : un élément toutes les 300 ms, avec un petit rebond. `backwards` : l'élément
+   reste caché pendant son délai, puis garde son style normal une fois posé. */
+.stag {
+  animation: stag-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 0.3s);
+}
+@keyframes stag-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.92);
+  }
+}
 .over-actions {
   display: flex;
   flex-direction: column;
   gap: 8px;
   margin-top: 6px;
+}
+.over-actions .btn.primary {
+  min-height: 56px;
+  font: 800 20px/1 var(--body);
+}
+.over-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.initials .btn.primary {
+  min-width: 200px;
+  min-height: 52px;
+  font: 800 18px/1 var(--body);
 }
 .initials h4 {
   margin: 8px 0;
@@ -725,7 +970,7 @@ body[data-screen='gameover'] {
 }
 .ini-btn {
   width: 56px;
-  height: 34px;
+  height: 44px;
   border-radius: 10px;
   border: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.06);
@@ -775,9 +1020,53 @@ body[data-screen='gameover'] {
   }
 }
 
+/* Petit téléphone : la fin de partie se tasse pour que le bouton reste à l'écran. */
+@media (max-height: 700px) {
+  .over-panel {
+    padding: 14px 16px;
+    gap: 6px;
+  }
+  .over-panel h2 {
+    font-size: 24px;
+  }
+  .over-panel .final-score {
+    font-size: 34px;
+  }
+  .over-panel .over-stats {
+    display: none;
+  }
+  .over-panel .ini-letter {
+    font-size: 30px;
+    padding: 4px 0;
+  }
+  .over-panel .ini-row {
+    margin-bottom: 8px;
+  }
+  .over-panel .verdict-next {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .btn,
   .table-card {
     transition: none;
+  }
+  .btn.cta,
+  .guide-hand,
+  .guide-ring {
+    animation: none;
+  }
+  .guide-hand {
+    transform: rotate(18deg);
+  }
+  .guide[data-step='battre'] .guide-hand {
+    transform: none;
+  }
+  /* Mouvement réduit : tout est là d'un coup, sans délai. */
+  .stag {
+    animation: none;
+    animation-delay: 0s;
   }
 }

@@ -15,6 +15,13 @@ Un flipper original à quatre tables peintes, jouable dans le navigateur au clav
 
 Chaque table a cinq missions (lancées depuis son trou), un multibille à trois verrous avec jackpots et super jackpot, un mode final quand les cinq missions sont réussies, des combos rampe/orbite, un skill shot, un multiplicateur de bonus jusqu’à x6, une extra ball et un TILT.
 
+## Première partie
+
+- Accueil à un seul gros bouton, sous le pouce : « Jouer » mène droit à la table (ou « Reprendre » à la bille en cours). Tables, records, succès, aide et réglages sont des boutons discrets en bas d’écran.
+- La première bille sert de leçon : une main fantôme montre le lanceur (poser, maintenir, relâcher), puis les batteurs. Elle disparaît au premier coup de batteur et ne revient plus (drapeau `guide` de la sauvegarde, version 3).
+- Fin de partie : un titre qui change à chaque belle partie, une phrase qui nomme la performance, la prochaine récompense en dernier ; sans record, l’écran dit en une phrase ce qui a manqué et « Rejouer » relance en un toucher.
+- Toutes les cibles tactiles font au moins 44 px, les textes tiennent 4,5:1, et aucun état n’est signalé par la couleur seule (coche, étoile, flèche, trait).
+
 ## Commandes
 
 - Batteurs : Maj gauche / Maj droite (ou Z / M, ← / →)
@@ -27,17 +34,19 @@ Chaque table a cinq missions (lancées depuis son trou), un multibille à trois 
 ## Technique
 
 - TypeScript strict, Vite, aucun moteur externe : physique maison à pas fixe (1/480 s), capsules de batteurs avec transfert de vitesse angulaire, rampes surélevées, trous, cibles tombantes, spinners, portes à sens unique
-- Code modulaire : `physics/` (monde, collisions, batteurs), `tables/` (châssis commun + 4 tables déclaratives), `rules/` (score, missions, multibille, tilt), `meta/` (records, succès, déblocages), `save/` (sauvegarde), `render/` (Canvas 2D, afficheur à points 128×32), `audio/` (sons et musique synthétisés), `input/`, `ui/`
+- Code modulaire : `physics/` (monde, collisions, batteurs), `tables/` (châssis commun + 4 tables déclaratives), `rules/` (score, missions, multibille, tilt), `meta/` (records, succès, déblocages, guide du premier geste, verdict de fin de partie), `save/` (sauvegarde), `render/` (Canvas 2D, afficheur à points 128×32), `audio/` (sons et musique synthétisés), `input/`, `ui/`
 - Rendu : couche fixe pré-calculée par table, éléments animés par-dessus, qualité automatique qui passe en mode économie si l’appareil peine
 - Sauvegarde versionnée (enveloppe avec somme de contrôle, copie de secours restaurée automatiquement, migrations), reprise de partie au début de la bille en cours
-- 109 tests automatisés (physique, étanchéité des tables à pleine vitesse, accessibilité des rampes depuis les batteurs, règles, sauvegarde, succès, afficheur) + parcours complet simulé des quatre tables
+- 153 tests automatisés (physique, étanchéité des tables à pleine vitesse, accessibilité des rampes depuis les batteurs, règles, sauvegarde, succès, afficheur, guide du premier geste, verdict, palette : contrastes et simulation de daltonisme) + parcours complet simulé des quatre tables
 - Parcours navigateur Playwright : menus, réglages persistants, partie au clavier, pause, reprise, partie complète jusqu’aux initiales, quatre tables, tactile multi-doigts sur téléphone et mesure des images/s
-- CI GitHub bloquante (types, lint, tests, build, parcours navigateur) puis déploiement GitHub Pages
+- Parcours « grille » (`e2e/grille.mjs`) sur téléphone debout : taille et place du bouton d’accueil, un toucher avant la première bille, premier geste guidé en moins de 10 s, main visible puis disparue, cibles d’au moins 44 px, contraste de chaque texte mesuré sur les pixels, file d’arrivée de la fin de partie
+- CI GitHub bloquante (types, lint, tests, build, parcours navigateur, grille) puis déploiement GitHub Pages
 
 ```bash
 npm install
 npm run dev        # développement
 npm run ci         # tout ce que vérifie la CI
+npm run e2e:grille # la grille seule (après npm run build)
 ```
 
 ## L'appli Android
