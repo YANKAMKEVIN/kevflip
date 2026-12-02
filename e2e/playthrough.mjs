@@ -252,6 +252,15 @@ async function mobile(browser) {
   });
   if (land.h < land.vh * 0.9) fail(`table trop petite à l'horizontale (${Math.round(land.h)} px sur ${land.vh})`);
   if (land.left < land.dmdRight) fail('la table chevauche l’afficheur à l’horizontale');
+  // Les côtés servent : missions à gauche sous l'afficheur, records à droite, sans liste de touches au doigt.
+  const sides = await page.evaluate(() => {
+    const r = (sel) => document.querySelector(sel).getBoundingClientRect();
+    const c = r('[data-testid=table-canvas]'), m = r('.mission-list'), rec = r('.mini-rec'), keys = r('.keys');
+    return { missions: m.height > 40 && m.right <= c.left, records: rec.height > 20 && rec.left >= c.right, keys: keys.height };
+  });
+  if (!sides.missions) fail('missions absentes à gauche de la table à l’horizontale');
+  if (!sides.records) fail('records absents à droite de la table à l’horizontale');
+  if (sides.keys > 0) fail('liste des touches du clavier affichée sur écran tactile');
   // Grand téléphone à l'horizontale (932×430) : pas de colonnes latérales qui écrasent la table.
   await page.setViewportSize({ width: 932, height: 430 });
   await page.waitForTimeout(400);

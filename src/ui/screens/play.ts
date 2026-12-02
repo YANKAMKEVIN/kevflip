@@ -96,7 +96,7 @@ export class PlayScreen {
         { class: 'side side-r' },
         h('h4', {}, 'Records'),
         h('ol', { class: 'mini-rec' }, ...top.map((r) => h('li', {}, h('span', {}, r.initials), h('span', {}, fmtScore(r.score))))),
-        h('h4', {}, 'Commandes'),
+        h('h4', { class: 'keys-title' }, 'Commandes'),
         h('ul', { class: 'keys' }, h('li', {}, 'Batteurs : Maj / ← →'), h('li', {}, 'Lanceur : Espace (maintenir)'), h('li', {}, 'Secouer : X / N'), h('li', {}, 'Pause : Échap')),
       ),
       this.overlay,

@@ -982,30 +982,25 @@ body[data-screen='gameover'] {
   font-weight: 800;
 }
 
-/* Téléphone à l'horizontale : l'afficheur passe à gauche, la table prend toute la hauteur. */
+/* Téléphone à l'horizontale : la table prend toute la hauteur au centre ; à gauche l'afficheur,
+   l'état de la bille et les missions, à droite les records. Les côtés ne restent plus vides. */
 @media (orientation: landscape) and (max-height: 520px) {
   .game-screen {
-    grid-template-columns: 1fr;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  }
-  .game-screen .side {
-    display: none;
-  }
-  .center {
-    display: grid;
-    /* Afficheur à gauche, table centrée (largeur déduite de la hauteur), marge symétrique à droite. */
-    grid-template-columns: minmax(150px, 1fr) min(calc(var(--ratio, 0.5) * (100dvh - 12px) + 112px), calc(100vw - 170px)) minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr;
-    align-items: start;
+    grid-template-columns: minmax(150px, 1fr) min(calc(var(--ratio, 0.5) * (100dvh - 12px) + 112px), calc(100vw - 300px)) minmax(130px, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
     column-gap: 0;
-    padding: 6px 10px;
+    padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+  /* Les blocs du centre se placent directement dans la grille de l'écran. */
+  .center {
+    display: contents;
   }
   .dmd-wrap {
     grid-column: 1;
     grid-row: 1;
     justify-self: end;
     width: min(100%, 300px);
-    margin-top: 8px;
+    margin-top: 2px;
   }
   .status {
     grid-column: 1;
@@ -1017,6 +1012,51 @@ body[data-screen='gameover'] {
     grid-column: 2;
     grid-row: 1 / span 3;
     height: 100%;
+  }
+  .game-screen .side {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .game-screen .side-l {
+    grid-column: 1;
+    grid-row: 3;
+    justify-self: end;
+    width: min(100%, 300px);
+    padding: 6px 4px 0;
+  }
+  .game-screen .side-r {
+    grid-column: 3;
+    grid-row: 1 / span 3;
+    justify-self: start;
+    width: min(100%, 220px);
+    padding: 4px 4px 0 14px;
+  }
+  .game-screen .guardian,
+  .game-screen .side h3,
+  .game-screen .guardian-line {
+    display: none;
+  }
+  .game-screen .side h4 {
+    margin: 4px 0 2px;
+    font: 400 12px var(--display);
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+  .game-screen .mission-list,
+  .game-screen .mini-rec,
+  .game-screen .keys {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+}
+/* Écran tactile : pas de liste de touches du clavier. */
+@media (hover: none), (pointer: coarse) {
+  .game-screen .keys,
+  .game-screen .keys-title {
+    display: none;
   }
 }
 
