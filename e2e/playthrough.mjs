@@ -199,7 +199,7 @@ async function mobile(browser) {
   await page.goto(BASE);
   await waitScreen(page, 'title');
   await shot(page, '20_mobile_titre');
-  // « Jouer » mène droit à la table (un seul toucher avant la première bille).
+  // « Lancer » mène droit à la table (un seul toucher avant la première bille).
   await click(page, 'play');
   await waitScreen(page, 'game');
   await page.waitForTimeout(400);

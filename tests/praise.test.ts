@@ -113,7 +113,8 @@ describe('verdict complet', () => {
 });
 
 describe('file d’arrivée de l’écran de fin', () => {
-  const css = readFileSync(new URL('../src/ui/styles.css', import.meta.url), 'utf8');
+  // La file vit dans la feuille des fenêtres, le mouvement réduit dans celle du repos.
+  const css = ['fenetres', 'repos'].map((f) => readFileSync(new URL(`../src/ui/skin/${f}.css`, import.meta.url), 'utf8')).join('\n');
   const screen = readFileSync(new URL('../src/ui/screens/verdict.ts', import.meta.url), 'utf8');
 
   it('un élément toutes les 300 ms, sans opacité figée par l’animation, et sans délai en mouvement réduit', () => {
