@@ -6,6 +6,9 @@ import './ui/styles.css';
 import { App } from './app/app';
 import { browserStorage, SaveStore } from './save/save';
 import { initNatif } from './native/natif';
+import { prechargerPolices } from './ui/polices';
+
+prechargerPolices(document);
 
 const root = document.getElementById('app')!;
 const app = new App(root, new SaveStore(browserStorage()));

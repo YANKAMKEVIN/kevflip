@@ -51,6 +51,25 @@ const waitScreen = (page, name, timeout = 30000) => page.waitForFunction((n) => 
 const click = (page, id) => page.locator(`[data-testid="${id}"]`).first().click();
 const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` });
 const state = (page) => page.evaluate(() => window.__kevflip.state());
+/**
+ * Au-dessus de la table, l'habillage reste un décor fixe : aucune animation sans fin (hors main du
+ * premier geste guidé) et aucun calque forcé par `will-change`. L'émulateur Android de la CI, sans
+ * carte graphique, ne tient pas une pile de calques animés au-dessus du canvas de jeu.
+ */
+async function decorsFixes(page, quand) {
+  const r = await page.evaluate(() => {
+    const ecran = document.querySelector('.game-screen');
+    const sansFin = document
+      .getAnimations()
+      .filter((a) => a.effect?.getComputedTiming().iterations === Infinity && a.playState === 'running')
+      .map((a) => a.effect.target)
+      .filter((t) => t && ecran.contains(t) && !t.closest('.guide'))
+      .map((t) => t.className || t.tagName);
+    const forces = [...ecran.querySelectorAll('*')].filter((e) => getComputedStyle(e).willChange !== 'auto').map((e) => e.className || e.tagName);
+    return { sansFin, forces };
+  });
+  if (r.sansFin.length || r.forces.length) fail(`${quand} : décors animés au-dessus de la table (sans fin : ${r.sansFin.join(', ') || 'aucun'} ; will-change : ${r.forces.join(', ') || 'aucun'})`);
+}
 
 /** Le canvas de la table est-il vraiment dessiné (assez de couleurs différentes) ? */
 async function canvasAlive(page) {
@@ -128,6 +147,7 @@ async function desktop(browser) {
   await page.keyboard.up('ShiftLeft');
   await page.waitForTimeout(800);
   await shot(page, '04_partie_lagon');
+  await decorsFixes(page, 'en partie');
   log('lanceur et batteurs OK');
 
   // Pause, reprise, quitter puis reprendre la partie.
@@ -135,6 +155,7 @@ async function desktop(browser) {
   await page.waitForSelector('[data-testid=resume-play]');
   if (!(await state(page)).paused) fail('pause inactive');
   await shot(page, '05_pause');
+  await decorsFixes(page, 'en pause');
   await click(page, 'resume-play');
   if ((await state(page)).paused) fail('reprise inactive');
   await page.keyboard.press('Escape');
@@ -199,7 +220,7 @@ async function mobile(browser) {
   await page.goto(BASE);
   await waitScreen(page, 'title');
   await shot(page, '20_mobile_titre');
-  // « Jouer » mène droit à la table (un seul toucher avant la première bille).
+  // « Lancer » mène droit à la table (un seul toucher avant la première bille).
   await click(page, 'play');
   await waitScreen(page, 'game');
   await page.waitForTimeout(400);
@@ -270,6 +291,56 @@ async function mobile(browser) {
   await ctx.close();
 }
 
+/**
+ * Choix d'une table sur téléphone (taille du Pixel 7 de la CI Android) : un vrai toucher au centre
+ * de la carte, donc sur l'illustration, ouvre la table ; Entrée et Espace aussi ; une table
+ * verrouillée ne s'ouvre pas.
+ */
+async function cartes(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  watch(page);
+  await page.goto(BASE);
+  const toTables = async () => {
+    if ((await page.evaluate(() => document.body.dataset.screen)) === 'game') {
+      await page.locator('[data-testid=pause]').tap();
+      await page.locator('[data-testid=quit]').tap();
+    }
+    await waitScreen(page, 'title');
+    await page.locator('[data-testid=tables]').tap();
+    await waitScreen(page, 'tables');
+  };
+  /** Centre de la carte amenée à l'écran, et ce qui se trouve sous le doigt à cet endroit. */
+  const centre = (id) =>
+    page.evaluate((id) => {
+      const el = document.querySelector(`[data-testid=table-${id}]`);
+      el.scrollIntoView({ block: 'center', inline: 'center' });
+      const b = el.getBoundingClientRect();
+      const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+      const hit = document.elementFromPoint(x, y);
+      return { x, y, inside: !!hit && el.contains(hit), hit: hit ? `${hit.tagName}.${hit.className}` : 'rien' };
+    }, id);
+  const opened = (id) => page.waitForFunction((id) => document.body.dataset.screen === 'game' && window.__kevflip?.state().table === id, id, { timeout: 5000 }).then(() => true, () => false);
+
+  await toTables();
+  const locked = await centre('forge');
+  await page.touchscreen.tap(locked.x, locked.y);
+  await page.waitForTimeout(400);
+  if ((await page.evaluate(() => document.body.dataset.screen)) !== 'tables') fail('une table verrouillée s’ouvre au toucher');
+  const c = await centre('lagon');
+  if (!c.inside || !/card-art/.test(c.hit)) fail(`le centre de la carte du Lagon n'est pas son illustration (sous le doigt : ${c.hit})`);
+  await page.touchscreen.tap(c.x, c.y);
+  if (!(await opened('lagon'))) fail(`toucher l'illustration de la carte (${c.hit}) n'ouvre pas la table`);
+  for (const key of ['Enter', 'Space']) {
+    await toTables();
+    await page.locator('[data-testid=table-lagon]').focus();
+    await page.keyboard.press(key);
+    if (!(await opened('lagon'))) fail(`la carte de table ne s'ouvre pas au clavier (${key})`);
+  }
+  log('cartes de table : toucher sur l’illustration, Entrée et Espace OK');
+  await ctx.close();
+}
+
 let ok = false;
 try {
   await startServer();
@@ -277,6 +348,7 @@ try {
   const browser = await chromium.launch(exe ? { executablePath: exe } : {});
   await desktop(browser);
   await mobile(browser);
+  await cartes(browser);
   await browser.close();
   const real = errors.filter((e) => !/favicon|AudioContext/i.test(e));
   if (real.length) fail(`erreurs console : ${real.join(' | ')}`);

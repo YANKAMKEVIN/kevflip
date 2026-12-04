@@ -13,6 +13,7 @@ import type { TableDef } from '../../tables/types';
 import { artUrl, loadArt } from '../art';
 import { button, h, setScreen } from '../dom';
 import { GuideLayer } from '../guideLayer';
+import { Fronton } from '../widgets/fronton';
 import { renderSettings } from './menus';
 import { renderVerdict } from './verdict';
 
@@ -43,6 +44,7 @@ export class PlayScreen {
   private ro: ResizeObserver | null = null;
   private disposed = false;
   private guide = new GuideLayer();
+  private fronton: Fronton;
   /** Place de la table dans la zone de jeu (pixels CSS) : échelle et coin haut gauche. */
   private place = { scale: 1, ox: 0, oy: 0 };
   private readonly touch = typeof matchMedia === 'function' && matchMedia('(hover: none), (pointer: coarse)').matches;
@@ -57,6 +59,7 @@ export class PlayScreen {
     this.session = new Session(this.def, (Date.now() & 0xffffff) + 7, app.settings.balls, snap);
     app.profile.lastTable = this.def.id;
     setScreen('game');
+    this.fronton = new Fronton(this.session.game.ballsTotal);
     const t = this.def.theme;
     this.canvas = h('canvas', { class: 'table-canvas', 'data-testid': 'table-canvas' });
     const dmdCanvas = h('canvas', { class: 'dmd', 'data-testid': 'dmd' });
@@ -93,7 +96,7 @@ export class PlayScreen {
         h('h4', {}, 'Missions'),
         this.missionList,
       ),
-      h('div', { class: 'center' }, h('div', { class: 'dmd-wrap' }, dmdCanvas), h('div', { class: 'status' }, this.statusEl, h('div', { class: 'timer' }, this.timerBar)), this.tableWrap),
+      h('div', { class: 'center' }, h('div', { class: 'fronton' }, this.fronton.el, h('div', { class: 'dmd-wrap' }, dmdCanvas)), h('div', { class: 'status' }, this.statusEl, h('div', { class: 'timer' }, this.timerBar)), this.tableWrap),
       h(
         'aside',
         { class: 'side side-r' },
@@ -170,6 +173,7 @@ export class PlayScreen {
     const st = g.status();
     this.dmd.update(dt, { score: g.score, ball: g.ball, balls: g.ballsTotal, mult: g.bonusMult, status: st, phase: g.phase }, now / 1000);
     this.dmdView.draw(this.dmd.buf);
+    this.fronton.update(g.score, g.ball);
     this.renderer.draw(this.session, this.session.paused ? 0 : dt);
     this.updateStatus();
     this.updateGuide();

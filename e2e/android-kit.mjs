@@ -2,7 +2,7 @@
 // installation propre, lancement, touchers réels à l'écran, diagnostic et bilan.
 // Le parcours propre au jeu est dans e2e/android.mjs.
 import { _android as android } from 'playwright';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 export const PKG = JSON.parse(readFileSync(`${ROOT}capacitor.config.json`, 'utf8')).appId;
@@ -97,6 +97,47 @@ export async function tapOn(page, sel, { holdMs = 0, background = false, fx = 0.
   return r.ok;
 }
 
+/**
+ * Journal d'Android suivi en direct pendant tout le parcours (`adb logcat` en continu) : si
+ * l'émulateur cesse de répondre, `logcat -d` ne rend plus rien, mais les dernières lignes reçues
+ * avant (mémoire, rendu, plantage) restent dans `android-logcat-direct.txt` et dans la sortie.
+ */
+const FLUX = `${OUT}/android-logcat-direct.txt`;
+const dernieres = [];
+let journal = null;
+let reste = '';
+async function suivreJournal() {
+  writeFileSync(FLUX, '');
+  try {
+    journal = await device.open('shell:logcat -v time');
+  } catch (e) {
+    console.log(`      journal en direct indisponible : ${e instanceof Error ? e.message : e}`);
+    return;
+  }
+  journal.on('data', (buf) => {
+    const txt = reste + buf.toString('utf8');
+    const lignes = txt.split('\n');
+    reste = lignes.pop() ?? '';
+    if (!lignes.length) return;
+    appendFileSync(FLUX, lignes.join('\n') + '\n');
+    for (const l of lignes) {
+      dernieres.push(l);
+      if (dernieres.length > 600) dernieres.shift();
+    }
+  });
+  journal.on('close', () => (journal = null));
+}
+/** Lignes utiles du journal (mémoire, rendu, plantages) pour comprendre un appareil qui ne répond plus. */
+const UTILE = /lowmemorykiller|lmkd|Low on memory|OutOfMemory|oom|ANR in|not responding|FATAL|Fatal signal|AndroidRuntime|has died|chromium.*(crash|Renderer|GPU|gpu)|GpuProcess|EGL|GLES|gralloc|SurfaceFlinger.*(error|fail)|Watchdog|Capacitor\/Console/i;
+function bilanJournal() {
+  if (!dernieres.length) return;
+  const utiles = dernieres.filter((l) => UTILE.test(l)).slice(-30);
+  console.log(`      journal en direct, ${dernieres.length} dernières lignes gardées ; lignes utiles :`);
+  for (const l of utiles) console.log(`      | ${l.trim()}`);
+  console.log('      dernières lignes reçues :');
+  for (const l of dernieres.slice(-15)) console.log(`      | ${l.trim()}`);
+}
+
 /** Diagnostic d'un échec : fenêtre qui a le focus et dernières lignes utiles du journal. */
 export async function diag(what) {
   const focus = (await sh('dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -2')).trim().replace(/\s+/g, ' ');
@@ -125,6 +166,7 @@ export async function launch(apk) {
   await sh('input keyevent KEYCODE_HOME');
   await sleep(4000);
   await sh('logcat -c');
+  await suivreJournal();
   await sh(`am start -W -n ${PKG}/.MainActivity`);
   const webview = await device.webView({ pkg: PKG }, { timeout: 30000 });
   return webview.page();
@@ -174,6 +216,9 @@ export async function finish(error) {
     await diag("après l'interruption").catch(() => {});
   }
   const log = await sh('logcat -d').catch(() => '');
+  // Journal vide : l'émulateur (ou adb) ne répond plus ; les deux vérifications suivantes ne prouveraient rien.
+  if (!check(log.trim().length > 0, "l'appareil répond encore à la fin du parcours (journal lisible)") || fails.length) bilanJournal();
+  journal?.close().catch(() => {});
   const crash = log.split('\n').filter((l) => /FATAL EXCEPTION|AndroidRuntime.*dev\.kevin|Fatal signal|Force removing ActivityRecord.*dev\.kevin.*app died/.test(l));
   check(crash.length === 0, `aucun plantage natif${crash.length ? ' : ' + crash.slice(0, 2).join(' | ') : ''}`);
   const jsErr = log.split('\n').filter((l) => /Capacitor\/Console/.test(l) && /\sE\s|Uncaught|TypeError|ReferenceError/.test(l));

@@ -1,0 +1,68 @@
+/* Afficheur à rouleaux : tambours crème à chiffres noirs derrière une fenêtre chromée.
+   Une bande par rouleau, déplacée par `transform` seulement (voir widgets/rouleaux.ts). */
+.rouleaux {
+  --rs: 24px;
+  display: inline-block;
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: linear-gradient(#050505, #050505) padding-box, var(--rail) border-box;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.9);
+  font: 800 var(--rs) / 1.2 var(--body);
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+}
+.rouleaux-bandes {
+  display: flex;
+  gap: 2px;
+}
+.rouleau {
+  position: relative;
+  width: 0.8em;
+  height: 1.2em;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--creme);
+}
+.rouleau.millier {
+  margin-left: 0.22em;
+}
+/* Le galbe du tambour : sombre en haut et en bas, clair au milieu. */
+.rouleau::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0) 30%, rgba(255, 255, 255, 0.25) 50%, rgba(0, 0, 0, 0) 70%, rgba(0, 0, 0, 0.55) 100%);
+  pointer-events: none;
+}
+.rouleau-bande {
+  display: block;
+  color: var(--noir);
+  text-align: center;
+  transition: transform 0.26s cubic-bezier(0.3, 1.35, 0.55, 1);
+}
+/* En partie, le compteur est un décor fixe peint avec le fronton : les chiffres sautent sans
+   rouler, aucun calque composé de plus au-dessus de la table (émulateur sans carte graphique). */
+.game-screen .rouleau-bande {
+  transition: none;
+}
+.rouleau-bande span {
+  display: block;
+  height: 1.2em;
+}
+.compteur {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Tambours arrêtés (score final, initiales) : mêmes tambours, sans bande. */
+.tambour {
+  display: inline-block;
+  min-width: 0.8em;
+  padding: 0 0.06em;
+  border-radius: 2px;
+  color: var(--noir);
+  background: linear-gradient(180deg, #b5ae9c 0%, var(--creme) 28%, #fffaf0 50%, var(--creme) 72%, #b5ae9c 100%);
+  text-align: center;
+}

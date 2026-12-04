@@ -7,6 +7,7 @@ import type { GameSummary } from '../../rules/types';
 import { getTable } from '../../tables/index';
 import type { TableDef } from '../../tables/types';
 import { button, h } from '../dom';
+import { VERBE_ENCORE } from './title';
 
 const plural = (n: number, word: string): string => `${n} ${word}${n > 1 ? 's' : ''}`;
 
@@ -36,7 +37,7 @@ export function renderVerdict(app: App, def: TableDef, summary: GameSummary): HT
     'div',
     { class: `overlay-panel over-panel ${v.win ? 'win' : 'fail'}`, 'data-testid': 'verdict', 'data-verdict': v.win ? 'victoire' : 'defaite' },
     head,
-    stag(h('p', { class: 'final-score', 'data-testid': 'final-score' }, fmtScore(score))),
+    stag(h('p', { class: 'final-score', 'data-testid': 'final-score', 'aria-label': fmtScore(score) }, ...tambours(fmtScore(score)))),
     stag(h('p', { class: 'verdict-line', 'data-testid': 'verdict-line' }, v.line)),
     v.win
       ? stag(h('div', { class: 'over-stats' }, h('span', {}, plural(summary.missions, 'mission')), h('span', {}, plural(summary.ramps, 'rampe')), h('span', {}, plural(summary.jackpots, 'jackpot')), h('span', {}, `combo x${Math.max(1, summary.maxCombo)}`)))
@@ -49,11 +50,16 @@ export function renderVerdict(app: App, def: TableDef, summary: GameSummary): HT
   const actions = h(
     'div',
     { class: 'over-actions' },
-    button('Rejouer', () => app.go('game', def.id), { testid: 'replay', cls: 'primary' }),
+    button(VERBE_ENCORE, () => app.go('game', def.id), { testid: 'replay', cls: 'primary' }),
     h('div', { class: 'over-links' }, button('Changer de table', () => app.go('tables'), { testid: 'to-tables', cls: 'quiet' }), button('Menu', () => app.go('title'), { testid: 'to-title', cls: 'quiet' })),
   );
   panel.append(rank >= 0 ? initialsEntry(app, def.id, rank, score, actions) : actions);
   return panel;
+}
+
+/** Le score final sur des rouleaux arrêtés : un tambour par chiffre, les milliers séparés. */
+function tambours(txt: string): HTMLElement[] {
+  return [...txt].map((c) => (/\d/.test(c) ? h('span', { class: 'tambour' }, c) : h('span', { class: 'ecart' }, c)));
 }
 
 /** Saisie des initiales quand le score entre au tableau ; les actions suivent une fois le record inscrit. */

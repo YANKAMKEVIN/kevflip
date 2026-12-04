@@ -1,0 +1,132 @@
+/* Premier geste guidé et consignes : des voyants jaunes rétro-éclairés, lettres noires, comme
+   les inscriptions du plateau (« SHOOT AGAIN »). */
+.touch-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 18%;
+  display: flex;
+  justify-content: space-around;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.touch-hint span,
+.guide-text {
+  border: 2px solid transparent;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #ffe680, var(--gold)) padding-box, var(--rail) border-box;
+  color: var(--noir);
+  text-transform: uppercase;
+  box-shadow:
+    0 0 16px rgba(247, 208, 70, 0.45),
+    0 4px 10px rgba(0, 0, 0, 0.6);
+}
+.touch-hint span {
+  padding: 7px 10px;
+  font: 800 12px/1.2 var(--body);
+  letter-spacing: 0.6px;
+}
+@media (hover: none) {
+  .table-wrap.show-hint .touch-hint {
+    opacity: 1;
+  }
+}
+.guide {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+.guide[hidden],
+.guide-veil[hidden] {
+  display: none;
+}
+.guide-veil {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at var(--gx) var(--gy), transparent 0, transparent var(--gr), rgba(8, 8, 8, 0.74) calc(var(--gr) + 36px));
+}
+.guide-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 3px solid var(--gold);
+  box-shadow:
+    0 0 18px rgba(247, 208, 70, 0.7),
+    inset 0 0 18px rgba(247, 208, 70, 0.35);
+  animation: guide-ring 1.2s ease-in-out infinite;
+}
+.guide-hand {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  transform-origin: 29px 7px;
+  fill: #fff;
+  stroke: var(--noir);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  animation: guide-hold 1.8s ease-in-out infinite;
+}
+.guide[data-step='relacher'] .guide-hand {
+  animation: guide-lift 0.7s ease-in-out infinite;
+}
+.guide[data-step='battre'] .guide-hand {
+  animation: guide-tap 0.9s ease-in-out infinite;
+}
+.guide-text {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 10px 16px;
+  font: 800 16px/1.25 var(--body);
+  letter-spacing: 0.6px;
+  text-align: center;
+}
+/* Poser, maintenir, relâcher : la main appuie longtemps puis se lève. */
+@keyframes guide-hold {
+  0%,
+  100% {
+    transform: translateY(16px) rotate(18deg);
+  }
+  25%,
+  75% {
+    transform: translateY(0) rotate(18deg) scale(0.9);
+  }
+}
+@keyframes guide-lift {
+  0%,
+  100% {
+    transform: translateY(0) rotate(18deg) scale(0.9);
+  }
+  50% {
+    transform: translateY(22px) rotate(18deg);
+  }
+}
+@keyframes guide-tap {
+  0%,
+  100% {
+    transform: translateY(14px);
+  }
+  40% {
+    transform: translateY(0) scale(0.9);
+  }
+}
+@keyframes guide-ring {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.6;
+  }
+}
+/* Consigne posée en haut de la table : elle laisse la place des plaques pause et secousse. */
+.guide[data-step='battre'] .guide-text {
+  max-width: calc(100% - 132px);
+}

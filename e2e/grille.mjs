@@ -2,13 +2,13 @@
  * Grille de qualité mobile (tirée de l'étude des jeux les plus téléchargés), mesurée sur un
  * téléphone debout : un seul gros bouton à l'accueil, sous le pouce ; un toucher avant la première
  * bille ; premier geste guidé par une main fantôme, fait en moins de 10 s, puis jamais remontré ;
- * cibles d'au moins 44 px ; textes à 4,5:1 au moins ; fin de partie en file, relance en un toucher.
+ * cibles d'au moins 48 px ; textes à 4,5:1 au moins ; fin de partie en file, relance en un toucher.
  * Usage : npm run build && node e2e/grille.mjs   (BASE_URL pour viser un autre serveur)
  */
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
-import { geometry, lowContrast, MIN_CONTRAST, MIN_TARGET, smallTargets, textContrasts } from './grille-kit.mjs';
+import { geometry, lowContrast, MIN_CONTRAST, MIN_TARGET, reelReading, smallTargets, textContrasts } from './grille-kit.mjs';
 
 const OUT = 'e2e/out';
 mkdirSync(OUT, { recursive: true });
@@ -84,6 +84,22 @@ async function home(page, label) {
   const g = await geometry(page, '.title-screen .btn.primary');
   check(g.w >= 240 && g.h >= 52, `${label} : bouton d'action de ${Math.round(g.w)} × ${Math.round(g.h)} px (au moins 240 × 52)`);
   check(g.cy >= 0.72 && g.cy <= 0.79 && Math.abs(g.cx - 0.5) < 0.02, `${label} : bouton d'action centré à ${(g.cy * 100).toFixed(1)} % de la hauteur (entre 72 et 79 %)`);
+  // Identité « flipper électromécanique » : le verbe du jeu, le néon embarqué, le compteur à rouleaux.
+  const id = await page.evaluate(() => ({
+    verb: document.querySelector('.title-screen .btn.primary .cta-label').textContent,
+    neon: document.fonts.check('40px Monoton') && getComputedStyle(document.querySelector('[data-testid=logo]')).fontFamily.includes('Monoton'),
+    // Les trois lettrages embarqués : chargés (pas seulement déclarés), et aucun fichier venu d'ailleurs.
+    fonts: ['Monoton', 'Outfit', 'Bungee'].filter((n) => !(document.fonts.check(`20px ${n}`) && [...document.fonts].some((f) => f.family.includes(n) && f.status === 'loaded'))),
+    outside: performance.getEntriesByType('resource').map((e) => e.name).filter((u) => /\.(woff2?|ttf|otf)(\?|$)/.test(u) && !u.startsWith(new URL(document.URL).origin)),
+    bulbs: document.querySelectorAll('.title-screen .chenillard').length,
+    poster: getComputedStyle(document.querySelector('.title-screen')).backgroundImage.includes('url('),
+  }));
+  check(id.verb === 'Lancer' || id.verb === 'Reprendre', `${label} : le bouton d'action dit « ${id.verb} » (le verbe du jeu, pas « Jouer »)`);
+  check(id.neon, `${label} : logo en Monoton, police embarquée et chargée`);
+  check(id.fonts.length === 0 && id.outside.length === 0, `${label} : Monoton, Outfit et Bungee embarquées et chargées${id.fonts.length ? ` (non chargées : ${id.fonts.join(', ')})` : ''}${id.outside.length ? ` (venues d'ailleurs : ${id.outside.join(', ')})` : ''}`);
+  check(id.bulbs >= 2 && !id.poster, `${label} : enseigne à ampoules, et la peinture n'est plus une affiche plein écran`);
+  const rec = await reelReading(page, '.title-screen [data-testid=rouleaux]');
+  check(rec && rec.reels === 8 && rec.read === rec.score && rec.hidden, `${label} : compteur à rouleaux du record (${rec?.read})`);
   const overflow = await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight]);
   check(overflow[0] <= 1 && overflow[1] <= 1, `${label} : l'accueil tient dans l'écran, sans défilement`);
   await legible(page, `${label}, accueil`);
@@ -173,6 +189,25 @@ async function grille(browser) {
   await page.waitForTimeout(400);
   check((await state(page)).guide === null && (await hand.isHidden()), 'partie suivante : plus de main fantôme');
   await legible(page, 'table');
+
+  // L'afficheur à rouleaux suit le score : mêmes chiffres sur les tambours que dans la partie.
+  await page.evaluate(() => window.__kevflip.setAuto(true, 4));
+  await page.waitForFunction(() => window.__kevflip.state().score > 5000, null, { timeout: 60000 });
+  await page.evaluate(() => window.__kevflip.setAuto(false));
+  await page.locator('[data-testid=pause]').tap();
+  await page.waitForSelector('[data-testid=resume-play]');
+  const reels = await reelReading(page);
+  const scoreNow = (await state(page)).score;
+  check(reels.score === scoreNow && reels.read === scoreNow, `afficheur à rouleaux : ${reels.read} sur les tambours pour ${scoreNow} points`);
+  const lamps = await page.evaluate(() => [...document.querySelectorAll('[data-testid=billes] .voyant')].map((v) => v.classList.contains('allume')));
+  const ballNow = (await state(page)).ball;
+  check(lamps.filter(Boolean).length === 1 && lamps[ballNow - 1], `voyants de bille : le ${ballNow} est le seul allumé sur ${lamps.length}`);
+  const fit = await page.evaluate(() => {
+    const f = document.querySelector('.fronton').getBoundingClientRect();
+    return f.left >= 0 && f.right <= innerWidth && document.querySelector('.fronton').scrollWidth <= Math.ceil(f.width);
+  });
+  check(fit, 'le fronton tient dans la largeur du téléphone');
+  await tap(page, 'resume-play');
 
   // Belle partie (le score entre au tableau) : titre de victoire, performance nommée, file de 300 ms.
   await page.evaluate(() => {
