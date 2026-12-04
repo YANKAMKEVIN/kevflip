@@ -22,6 +22,14 @@ Chaque table a cinq missions (lancées depuis son trou), un multibille à trois 
 - Fin de partie : un titre qui change à chaque belle partie, une phrase qui nomme la performance, la prochaine récompense en dernier ; sans record, l’écran dit en une phrase ce qui a manqué et « Rejouer » relance en un toucher.
 - Toutes les cibles tactiles font au moins 44 px, les textes tiennent 4,5:1, et aucun état n’est signalé par la couleur seule (coche, étoile, flèche, trait).
 
+## Le jeu qui se sent (1.3)
+
+- Chaque coup qui rapporte affiche son chiffre (« +1 000 » dès le premier bumper) : il jaillit, dépasse puis se pose, et grossit avec les points (14 px pour un bumper, 30 px pour un super jackpot). Les chiffres du même coin s'empilent au lieu de se recouvrir et restent dans la table.
+- Onde de choc autour du bumper ou du lance-bille touché, et petite vibration (8 ms) sur chaque bumper si les vibrations sont actives.
+- La bille rapide laisse une comète lumineuse qui s'allonge et s'éclaire avec la vitesse.
+- Ralenti bref (0,16 à 0,32 s) sur jackpot, multibille et super jackpot ; aucun en mouvement réduit.
+- Fonctions pures dans `src/render/juice.ts`, testées dans `tests/juice.test.ts`.
+
 ## Commandes
 
 - Batteurs : Maj gauche / Maj droite (ou Z / M, ← / →)

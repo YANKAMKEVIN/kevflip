@@ -6,6 +6,7 @@ import { Input } from '../../input/input';
 import { guideLearned, guideStep, guideView } from '../../meta/guide';
 import { records } from '../../meta/progression';
 import { DmdDirector, DmdView } from '../../render/dmd';
+import { borneX, mouvementReduit, ralenti, stylePopup } from '../../render/juice';
 import { Renderer } from '../../render/renderer';
 import { getTable } from '../../tables/index';
 import type { TableDef } from '../../tables/types';
@@ -25,6 +26,8 @@ export class PlayScreen {
   private input: Input;
   private raf = 0;
   private last = 0;
+  private ralentiT = 0;
+  private ralentiF = 1;
   private overlay: HTMLElement;
   private statusEl: HTMLElement;
   private timerBar: HTMLElement;
@@ -157,7 +160,10 @@ export class PlayScreen {
     const dt = this.last ? Math.min(0.05, (now - this.last) / 1000) : 1 / 60;
     this.last = now;
     this.input.pollGamepad();
-    this.session.tick(dt);
+    // Ralenti bref sur les gros moments : le temps de jeu ralentit, l'affichage reste fluide.
+    const lent = this.ralentiT > 0 ? this.ralentiF : 1;
+    this.ralentiT = Math.max(0, this.ralentiT - dt);
+    this.session.tick(dt * lent);
     this.consumeFx();
     const g = this.session.game;
     this.dmd.push(g.messages.splice(0));
@@ -184,8 +190,19 @@ export class PlayScreen {
           this.app.audio.play(f.name, f.vol, f.pitch);
           break;
         case 'popup':
-          this.renderer.fx.popup(f.text, f.x, f.y, f.color ?? '#fff');
+          this.renderer.fx.popup(f.text, borneX(f.x, f.text, stylePopup(f.points ?? 5_000).taille, this.def.width), f.y, f.color ?? '#fff', f.points);
           break;
+        case 'ring':
+          this.renderer.fx.ring(f.x, f.y, f.r, f.color);
+          break;
+        case 'slowmo': {
+          const r = ralenti(f.moment, mouvementReduit());
+          if (r.duree > this.ralentiT) {
+            this.ralentiT = r.duree;
+            this.ralentiF = r.facteur;
+          }
+          break;
+        }
         case 'burst':
           this.renderer.fx.burst(f.x, f.y, f.color, f.n);
           break;
@@ -336,7 +353,7 @@ export class PlayScreen {
     (window as unknown as { __kevflip: unknown }).__kevflip = {
       state: () => {
         const g = this.session.game;
-        return { table: this.def.id, phase: g.phase, ball: g.ball, score: g.score, balls: this.session.world.balls.length, mission: g.mission?.index ?? -1, missionsDone: g.missionsDone, multiball: g.multiball, paused: this.session.paused, finished: this.finished, quality: this.renderer.quality, guide: this.guide.shown ? (this.guide.el.dataset.step ?? null) : null, controls: { ...this.session.controls }, pull: this.session.pull, flippers: this.session.world.flippers.map((f) => f.angle) };
+        return { table: this.def.id, phase: g.phase, ball: g.ball, score: g.score, balls: this.session.world.balls.length, mission: g.mission?.index ?? -1, missionsDone: g.missionsDone, multiball: g.multiball, paused: this.session.paused, finished: this.finished, quality: this.renderer.quality, guide: this.guide.shown ? (this.guide.el.dataset.step ?? null) : null, controls: { ...this.session.controls }, pull: this.session.pull, flippers: this.session.world.flippers.map((f) => f.angle), fx: { popups: this.renderer.fx.popups.length, ondes: this.renderer.fx.ondes.length } };
       },
       setAuto: (on: boolean, speed = 1) => {
         this.session.autopilot = on ? new Autopilot(this.session.rng) : null;
