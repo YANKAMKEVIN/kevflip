@@ -1,7 +1,9 @@
 /** Effets demandés par les règles au rendu et au son (vidés à chaque image). */
 export type GameFx =
   | { type: 'sfx'; name: SfxName; vol?: number; pitch?: number }
-  | { type: 'popup'; text: string; x: number; y: number; color?: string }
+  | { type: 'popup'; text: string; x: number; y: number; color?: string; points?: number }
+  | { type: 'ring'; x: number; y: number; r: number; color: string }
+  | { type: 'slowmo'; moment: 'jackpot' | 'multibille' | 'superJackpot' }
   | { type: 'flash'; color: string; power: number }
   | { type: 'shake'; power: number }
   | { type: 'burst'; x: number; y: number; color: string; n: number }

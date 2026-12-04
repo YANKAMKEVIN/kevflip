@@ -1,4 +1,6 @@
-/** Particules, textes flottants et éclairs, avec réserve bornée pour le mobile. */
+/** Particules, chiffres qui jaillissent, ondes de choc et éclairs, avec réserve bornée pour le mobile. */
+import { animPopup, onde, placerPopup, stylePopup } from './juice';
+
 interface Particle {
   x: number;
   y: number;
@@ -14,7 +16,17 @@ interface Popup {
   text: string;
   x: number;
   y: number;
-  life: number;
+  age: number;
+  vie: number;
+  taille: number;
+  color: string;
+}
+
+interface Onde {
+  x: number;
+  y: number;
+  r: number;
+  age: number;
   color: string;
 }
 
@@ -23,6 +35,7 @@ export const MAX_PARTICLES = 260;
 export class Fx {
   particles: Particle[] = [];
   popups: Popup[] = [];
+  ondes: Onde[] = [];
   flash = 0;
   flashColor = '#fff';
   shake = 0;
@@ -40,9 +53,17 @@ export class Fx {
     }
   }
 
-  popup(text: string, x: number, y: number, color: string): void {
+  /** Chiffre qui jaillit ; `points` règle sa taille (sans points : taille moyenne). */
+  popup(text: string, x: number, y: number, color: string, points = 5_000): void {
     if (this.popups.length > 12) this.popups.shift();
-    this.popups.push({ text, x, y, life: 1.1, color });
+    const { taille, vie } = stylePopup(points);
+    this.popups.push({ text, x, y: placerPopup(x, y, taille, this.popups), age: 0, vie, taille, color });
+  }
+
+  /** Onde de choc autour d'un bumper ou d'un lance-bille. */
+  ring(x: number, y: number, r: number, color: string): void {
+    if (this.ondes.length > 10) this.ondes.shift();
+    this.ondes.push({ x, y, r, age: 0, color });
   }
 
   doFlash(color: string, power: number): void {
@@ -63,11 +84,10 @@ export class Fx {
       p.vy = p.vy * 0.96 + 300 * dt;
     }
     this.particles = this.particles.filter((p) => p.life > 0);
-    for (const p of this.popups) {
-      p.life -= dt;
-      p.y -= 40 * dt;
-    }
-    this.popups = this.popups.filter((p) => p.life > 0);
+    for (const p of this.popups) p.age += dt;
+    this.popups = this.popups.filter((p) => p.age < p.vie);
+    for (const o of this.ondes) o.age += dt;
+    this.ondes = this.ondes.filter((o) => onde(o.age) !== null);
     this.flash = Math.max(0, this.flash - dt * 2.2);
     this.shake = Math.max(0, this.shake - dt * 40);
   }
@@ -82,18 +102,38 @@ export class Fx {
       ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
       ctx.fill();
     }
+    for (const o of this.ondes) {
+      const k = onde(o.age);
+      if (!k) continue;
+      ctx.globalAlpha = k.alpha;
+      ctx.strokeStyle = o.color;
+      ctx.lineWidth = k.epaisseur;
+      ctx.beginPath();
+      ctx.arc(o.x, o.y, o.r * k.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = k.alpha * 0.6;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = k.epaisseur * 0.4;
+      ctx.stroke();
+    }
     ctx.restore();
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '400 17px Bungee, Impact, sans-serif';
     for (const p of this.popups) {
-      ctx.globalAlpha = Math.min(1, p.life * 2);
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = 'rgba(0,0,0,0.75)';
-      ctx.strokeText(p.text, p.x, p.y);
+      const a = animPopup(p.age, p.vie);
+      ctx.save();
+      ctx.globalAlpha = a.alpha;
+      ctx.translate(p.x, p.y + a.dy);
+      ctx.scale(a.echelle, a.echelle);
+      ctx.font = `400 ${p.taille}px Bungee, Impact, sans-serif`;
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = Math.max(3, p.taille * 0.26);
+      ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+      ctx.strokeText(p.text, 0, 0);
       ctx.fillStyle = p.color;
-      ctx.fillText(p.text, p.x, p.y);
+      ctx.fillText(p.text, 0, 0);
+      ctx.restore();
     }
     ctx.restore();
   }

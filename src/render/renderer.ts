@@ -3,6 +3,7 @@ import { flipperTip } from '../physics/flipper';
 import type { Ball } from '../physics/types';
 import type { TableDef } from '../tables/types';
 import { Fx } from './fx';
+import { COMETE_POINTS, intensiteComete } from './juice';
 import { buildRamps, buildStatic, hexA, insertShape } from './staticLayer';
 
 /** Rendu Canvas 2D d'une table : couche fixe pré-calculée + éléments animés. */
@@ -311,20 +312,30 @@ export class Renderer {
   private drawBall(b: Ball, elevated: boolean): void {
     const ctx = this.ctx;
     const r = b.r * (elevated ? 1.12 : 1);
-    // Traînée de vitesse.
+    // Comète : une traînée lumineuse qui s'allonge et s'éclaire avec la vitesse.
     b.trail.push({ x: b.p.x, y: b.p.y });
-    if (b.trail.length > 7) b.trail.shift();
-    const speed = Math.hypot(b.v.x, b.v.y);
-    if (speed > 700 && this.quality !== 'basse') {
+    if (b.trail.length > COMETE_POINTS) b.trail.shift();
+    const k = intensiteComete(Math.hypot(b.v.x, b.v.y));
+    if (k > 0 && this.quality !== 'basse' && b.trail.length > 2) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < b.trail.length - 1; i++) {
-        const p = b.trail[i];
-        ctx.globalAlpha = (i / b.trail.length) * 0.25;
-        ctx.fillStyle = this.def.theme.primary;
+      ctx.lineCap = 'round';
+      const n = b.trail.length;
+      for (let i = 1; i < n; i++) {
+        const f = i / n;
+        const p0 = b.trail[i - 1];
+        const p1 = b.trail[i];
+        ctx.globalAlpha = f * f * (0.25 + 0.55 * k);
+        ctx.strokeStyle = this.def.theme.primary;
+        ctx.lineWidth = r * 2 * f;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, r * (0.5 + i / b.trail.length / 2), 0, Math.PI * 2);
-        ctx.fill();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+        ctx.globalAlpha = f * f * 0.7 * k;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = r * 0.7 * f;
+        ctx.stroke();
       }
       ctx.restore();
     }

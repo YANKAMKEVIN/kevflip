@@ -275,11 +275,16 @@ export class Game {
         this.add(POINTS.bumper, e);
         this.summary.bumpers++;
         this.sfx('bumper', 1, 0.9 + this.rng.next() * 0.2);
-        this.fx.push({ type: 'burst', x: e.at.x, y: e.at.y, color: t.bumperRing, n: 8 });
+        this.fx.push(
+          { type: 'burst', x: e.at.x, y: e.at.y, color: t.bumperRing, n: 8 },
+          { type: 'ring', x: e.at.x, y: e.at.y, r: this.def.bumpers.find((b) => b.id === e.id)?.r ?? 24, color: t.bumperRing },
+          { type: 'vibrate', ms: 8 },
+        );
         return;
       case 'sling':
         this.add(POINTS.sling, e);
         this.sfx('sling');
+        this.fx.push({ type: 'ring', x: e.at.x, y: e.at.y, r: 14, color: t.primary });
         return;
       case 'drop':
         this.onDrop(e);
@@ -420,7 +425,7 @@ export class Game {
         this.summary.superJackpots++;
         this.msg({ big: 'SUPER JACKPOT', small: `+${v.toLocaleString('fr-FR')}`, dur: 2.4, style: 'jackpot' });
         this.sfx('jackpot', 1, 0.8);
-        this.fx.push({ type: 'flash', color: '#ffffff', power: 0.8 }, { type: 'shake', power: 10 }, { type: 'vibrate', ms: 120 });
+        this.fx.push({ type: 'flash', color: '#ffffff', power: 0.8 }, { type: 'shake', power: 10 }, { type: 'vibrate', ms: 120 }, { type: 'slowmo', moment: 'superJackpot' });
         this.world.holdIn(e.ballId, 1.4);
       }
       return;
@@ -533,7 +538,7 @@ export class Game {
     this.summary.multiballs++;
     this.msg({ big: 'MULTIBILLE', small: 'JACKPOT SUR LES RAMPES', dur: 2.6, style: 'jackpot' });
     this.sfx('multiball');
-    this.fx.push({ type: 'flash', color: this.def.theme.primary, power: 0.9 }, { type: 'shake', power: 12 }, { type: 'vibrate', ms: 250 });
+    this.fx.push({ type: 'flash', color: this.def.theme.primary, power: 0.9 }, { type: 'shake', power: 12 }, { type: 'vibrate', ms: 250 }, { type: 'slowmo', moment: 'multibille' });
     this.addBalls(3);
     this.ballSaveT = BALL_SAVE_MULTIBALL;
   }
@@ -556,7 +561,7 @@ export class Game {
     this.summary.jackpots++;
     this.msg({ big: 'JACKPOT', small: `+${(v * this.modeMult()).toLocaleString('fr-FR')}`, dur: 1.8, style: 'jackpot' });
     this.sfx('jackpot');
-    this.fx.push({ type: 'flash', color: this.def.theme.secondary, power: 0.6 }, { type: 'shake', power: 8 }, { type: 'vibrate', ms: 80 });
+    this.fx.push({ type: 'flash', color: this.def.theme.secondary, power: 0.6 }, { type: 'shake', power: 8 }, { type: 'vibrate', ms: 80 }, { type: 'slowmo', moment: 'jackpot' });
     if (this.jackpotsThisMb % 3 === 0 && !this.superLit) {
       this.superLit = true;
       this.msg({ big: 'SUPER JACKPOT ALLUME', small: 'VISE LE TROU', dur: 1.8, style: 'flash' });
@@ -632,7 +637,7 @@ export class Game {
   private add(points: number, e: PhysEvent, popup = true): void {
     const v = points * this.modeMult();
     this.score += v;
-    if (popup && v >= 2500) this.fx.push({ type: 'popup', text: v.toLocaleString('fr-FR'), x: e.at.x, y: e.at.y - 18, color: this.def.theme.secondary });
+    if (popup && v >= 1000) this.fx.push({ type: 'popup', text: `+${v.toLocaleString('fr-FR')}`, x: e.at.x, y: e.at.y - 18, color: v >= 2500 ? this.def.theme.secondary : '#ffffff', points: v });
   }
 
   private addRaw(points: number): void {
