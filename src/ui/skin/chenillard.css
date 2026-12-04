@@ -14,7 +14,6 @@
   background: radial-gradient(circle at center, #fffbe0 0 1.5px, var(--gold) 2px 3.4px, rgba(247, 208, 70, 0.35) 4px, rgba(247, 208, 70, 0) 5px) 0 50% / calc(var(--pas) * 3) 10px repeat-x;
   opacity: 0.12;
   animation: chenillard 0.9s steps(1, end) infinite;
-  will-change: opacity;
 }
 .chenillard i:nth-child(2) {
   background-position-x: var(--pas);
@@ -34,4 +33,10 @@
   33.4% {
     opacity: 0.12;
   }
+}
+/* En partie (pause, fin de partie), les ampoules restent allumées, sans clignoter : aucune
+   animation sans fin au-dessus de la table. */
+.game-screen .chenillard i {
+  animation: none;
+  opacity: 0.85;
 }

@@ -40,7 +40,11 @@
   color: var(--noir);
   text-align: center;
   transition: transform 0.26s cubic-bezier(0.3, 1.35, 0.55, 1);
-  will-change: transform;
+}
+/* En partie, le compteur est un décor fixe peint avec le fronton : les chiffres sautent sans
+   rouler, aucun calque composé de plus au-dessus de la table (émulateur sans carte graphique). */
+.game-screen .rouleau-bande {
+  transition: none;
 }
 .rouleau-bande span {
   display: block;

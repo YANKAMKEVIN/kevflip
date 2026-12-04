@@ -2,6 +2,7 @@
 // composants du moule commun bannis, cibles tactiles et mouvement réduit.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { POLICES_CANVAS, prechargerPolices } from '../src/ui/polices';
 import { chiffres, NB_ROULEAUX, PAS_EM, plafond, POSITIONS } from '../src/ui/widgets/rouleaux';
 
 const lire = (p: string): string => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
@@ -154,5 +155,47 @@ describe('cibles tactiles et repos', () => {
   it('le chenillard est décoratif (caché aux lecteurs d’écran) et n’anime que l’opacité', () => {
     expect(lire('ui/widgets/chenillard.ts')).toContain("'aria-hidden': 'true'");
     expect(bloc('.chenillard i')).toMatch(/animation: chenillard [\d.]+s steps\(1, end\) infinite;/);
+  });
+
+  it('en partie, les décors du HUD sont fixes : ni calque forcé, ni ampoule qui clignote, ni rouleau qui glisse', () => {
+    expect(css).not.toMatch(/will-change/);
+    expect(bloc('.game-screen .chenillard i')).toMatch(/animation: none;/);
+    expect(bloc('.game-screen .rouleau-bande')).toMatch(/transition: none;/);
+    const jeu = readFileSync(new URL('jeu.css', SKIN), 'utf8');
+    expect(jeu).not.toMatch(/(?:^|[\s;{])(?:filter|backdrop-filter|clip-path|mix-blend-mode|animation):/);
+  });
+});
+
+describe('polices du canvas', () => {
+  const faux = (etat: DocumentReadyState) => {
+    const demandes: string[] = [];
+    const ecoutes = new Set<() => void>();
+    const doc = {
+      readyState: etat,
+      fonts: { load: (f: string) => (demandes.push(f), Promise.resolve([])) },
+      addEventListener: (_: string, fn: () => void) => ecoutes.add(fn),
+      removeEventListener: (_: string, fn: () => void) => ecoutes.delete(fn),
+    };
+    return { doc, demandes, ecoutes };
+  };
+
+  it('charge Bungee tout de suite si les feuilles de style sont lues', () => {
+    const { doc, demandes } = faux('complete');
+    prechargerPolices(doc);
+    expect(demandes).toEqual([...POLICES_CANVAS]);
+    expect(POLICES_CANVAS.some((f) => f.includes('Bungee'))).toBe(true);
+  });
+
+  it('attend la fin du chargement du document avant de demander Bungee', () => {
+    const { doc, demandes, ecoutes } = faux('loading');
+    prechargerPolices(doc);
+    expect(demandes).toEqual([]);
+    doc.readyState = 'interactive';
+    for (const fn of [...ecoutes]) fn();
+    expect(demandes).toEqual([]);
+    doc.readyState = 'complete';
+    for (const fn of [...ecoutes]) fn();
+    expect(demandes).toEqual([...POLICES_CANVAS]);
+    expect(ecoutes.size).toBe(0);
   });
 });
