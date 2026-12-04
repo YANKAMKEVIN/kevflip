@@ -6,11 +6,9 @@ import './ui/styles.css';
 import { App } from './app/app';
 import { browserStorage, SaveStore } from './save/save';
 import { initNatif } from './native/natif';
+import { prechargerPolices } from './ui/polices';
 
-// Bungee ne sert plus qu'aux chiffres dessinés sur la table (canvas) : aucun texte de la page ne le
-// demande, donc le navigateur ne le chargerait qu'au premier chiffre, dessiné alors dans une autre
-// police. On le charge dès l'ouverture, depuis les fichiers embarqués.
-void document.fonts?.load('400 20px Bungee');
+prechargerPolices(document);
 
 const root = document.getElementById('app')!;
 const app = new App(root, new SaveStore(browserStorage()));
