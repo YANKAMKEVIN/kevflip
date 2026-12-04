@@ -37,6 +37,14 @@ export function renderTables(app: App): void {
     const best = bestScore(p, t.id);
     const req = t.unlock ? `Fais ${fmtScore(t.unlock.score)} points sur ${getTable(t.unlock.table).name} pour l’ouvrir.` : '';
     const portrait = artUrl(t.portrait);
+    // Toute la carte ouvre la table : au doigt ou à la souris (illustration comprise), et au
+    // clavier (Entrée ou Espace), par le même chemin.
+    const ouvrir = (): void => {
+      if (!open) return;
+      app.audio.unlock();
+      p.lastTable = t.id;
+      app.go('game', t.id);
+    };
     return h(
       'article',
       {
@@ -44,14 +52,14 @@ export function renderTables(app: App): void {
         style: `--accent:${t.theme.primary};--accent2:${t.theme.secondary}`,
         'data-testid': `table-${t.id}`,
         tabindex: 0,
-        onclick: () => {
-          if (!open) return;
-          app.audio.unlock();
-          p.lastTable = t.id;
-          app.go('game', t.id);
-        },
+        role: 'button',
+        'aria-disabled': open ? undefined : 'true',
+        onclick: ouvrir,
         onkeydown: (e: Event) => {
-          if ((e as KeyboardEvent).key === 'Enter' && open) app.go('game', t.id);
+          const key = (e as KeyboardEvent).key;
+          if (key !== 'Enter' && key !== ' ') return;
+          e.preventDefault();
+          ouvrir();
         },
       },
       h('div', { class: 'card-art', style: portrait ? `background-image:url('${portrait}')` : `background:radial-gradient(circle,${t.theme.primary},#0b0818)` }),

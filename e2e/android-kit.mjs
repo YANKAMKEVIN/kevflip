@@ -174,6 +174,8 @@ export async function finish(error) {
     await diag("après l'interruption").catch(() => {});
   }
   const log = await sh('logcat -d').catch(() => '');
+  // Journal vide : l'émulateur (ou adb) ne répond plus ; les deux vérifications suivantes ne prouveraient rien.
+  check(log.trim().length > 0, "l'appareil répond encore à la fin du parcours (journal lisible)");
   const crash = log.split('\n').filter((l) => /FATAL EXCEPTION|AndroidRuntime.*dev\.kevin|Fatal signal|Force removing ActivityRecord.*dev\.kevin.*app died/.test(l));
   check(crash.length === 0, `aucun plantage natif${crash.length ? ' : ' + crash.slice(0, 2).join(' | ') : ''}`);
   const jsErr = log.split('\n').filter((l) => /Capacitor\/Console/.test(l) && /\sE\s|Uncaught|TypeError|ReferenceError/.test(l));

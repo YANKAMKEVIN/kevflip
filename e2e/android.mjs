@@ -22,6 +22,28 @@ async function enJeu(page) {
 }
 const screen = (page) => page.evaluate(() => document.body.dataset.screen);
 
+/**
+ * Ouvre une table d'un toucher au centre de sa carte (sur l'illustration). Un toucher arrivé dans
+ * la page doit ouvrir la table : s'il n'ouvre rien, c'est un échec, sans nouvel essai. Seul un
+ * toucher que l'émulateur n'a jamais remis à la page (aucun « click » reçu) est rejoué, 3 fois au
+ * plus, comme les appuis sur le lanceur et les batteurs.
+ */
+async function ouvrirTable(page, sel) {
+  for (let k = 1; k <= 3; k++) {
+    await page.evaluate(() => {
+      window.__clic = null;
+      document.addEventListener('click', (e) => (window.__clic = `${e.target.tagName}.${e.target.className}`), { capture: true, once: true });
+    });
+    if (!(await tapOn(page, sel))) return check(false, `la carte ${sel} est recouverte : le toucher tombe à côté`);
+    const ouverte = await page.waitForFunction(() => document.body.dataset.screen === 'game' && !!window.__kevflip, null, { timeout: 20000 }).then(() => true, () => false);
+    if (ouverte) return check(true, `la table s’ouvre au toucher de son illustration${k > 1 ? ` (au toucher n° ${k} : les précédents n'étaient pas arrivés dans la page)` : ''}`);
+    const clic = await Promise.race([page.evaluate(() => window.__clic), sleep(10000).then(() => 'page injoignable')]).catch(() => 'page injoignable');
+    if (clic) return check(false, `la table s’ouvre au toucher (toucher reçu par la page sur ${clic}, mais la table ne s'ouvre pas)`);
+    console.log("      toucher non remis à la page par l'émulateur (aucun « click » reçu) : rejoué");
+  }
+  return check(false, 'la table s’ouvre au toucher (3 touchers envoyés, aucun n’est arrivé dans la page)');
+}
+
 let error = null;
 try {
   const t0 = Date.now();
@@ -29,7 +51,25 @@ try {
   await until(page, 'le jeu démarre', () => document.body.dataset.screen === 'title' && !!document.querySelector('[data-testid=play]'), 30000);
   check(true, `appli ouverte et écran titre affiché en ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   await page.evaluate(() => document.fonts.ready);
-  check(await page.evaluate(() => document.fonts.check('20px Bungee') && [...document.fonts].some((f) => f.family.includes('Bungee') && f.status === 'loaded')), 'polices embarquées chargées (hors ligne)');
+  // Les trois lettrages du jeu : Monoton (néon du logo et des titres), Outfit (textes), Bungee
+  // (chiffres dessinés sur la table). Chacun doit être chargé, et tous viennent de l'appli elle-même.
+  // (Le parcours ne charge rien lui-même : c'est l'appli qui doit avoir chargé ses polices.)
+  const fonts = await page.evaluate(() => {
+    const faces = [...document.fonts];
+    const loaded = (name) => document.fonts.check(`20px ${name}`) && faces.some((f) => f.family.includes(name) && f.status === 'loaded');
+    return {
+      missing: ['Monoton', 'Outfit', 'Bungee'].filter((n) => !loaded(n)),
+      broken: faces.filter((f) => f.status === 'error').map((f) => f.family),
+      logo: getComputedStyle(document.querySelector('[data-testid=logo]')).fontFamily,
+      files: performance.getEntriesByType('resource').map((e) => e.name).filter((u) => /\.(woff2?|ttf|otf)(\?|$)/.test(u)),
+      origin: new URL(document.URL).origin,
+    };
+  });
+  const outside = fonts.files.filter((u) => !u.startsWith(fonts.origin));
+  check(
+    fonts.missing.length === 0 && fonts.broken.length === 0 && fonts.logo.includes('Monoton') && outside.length === 0,
+    `polices embarquées chargées (hors ligne) : Monoton, Outfit, Bungee${fonts.missing.length ? ` ; non chargées : ${fonts.missing.join(', ')}` : ''}${fonts.broken.length ? ` ; en erreur : ${fonts.broken.join(', ')}` : ''}${outside.length ? ` ; venues d'ailleurs : ${outside.join(', ')}` : ''}`,
+  );
   check(await page.evaluate(() => window.Capacitor?.isNativePlatform() && document.documentElement.classList.contains('natif')), 'pont natif Capacitor actif');
   check((await sh('logcat -d -s Capacitor/Console:*')).includes(`KEVFLIP natif prêt v${VERSION}`), `plugin App branché (journal : « natif prêt v${VERSION} »)`);
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'portrait : aucun débordement horizontal');
@@ -47,8 +87,7 @@ try {
   await shot('2-tables');
 
   // Table du Lagon, ouverte dès le départ
-  await tapOn(page, '[data-testid=table-lagon]');
-  if (!(await until(page, 'la table s’ouvre au toucher', () => document.body.dataset.screen === 'game' && !!window.__kevflip, 20000))) throw new Error('la partie n’a pas démarré');
+  if (!(await ouvrirTable(page, '[data-testid=table-lagon]'))) throw new Error('la partie n’a pas démarré');
   const artOk = await page
     .waitForFunction(() => performance.getEntriesByType('resource').some((e) => /table_lagon[^/]*\.webp$/.test(e.name)), null, { timeout: 30000 })
     .then(() => true, () => false);

@@ -88,11 +88,15 @@ async function home(page, label) {
   const id = await page.evaluate(() => ({
     verb: document.querySelector('.title-screen .btn.primary .cta-label').textContent,
     neon: document.fonts.check('40px Monoton') && getComputedStyle(document.querySelector('[data-testid=logo]')).fontFamily.includes('Monoton'),
+    // Les trois lettrages embarqués : chargés (pas seulement déclarés), et aucun fichier venu d'ailleurs.
+    fonts: ['Monoton', 'Outfit', 'Bungee'].filter((n) => !(document.fonts.check(`20px ${n}`) && [...document.fonts].some((f) => f.family.includes(n) && f.status === 'loaded'))),
+    outside: performance.getEntriesByType('resource').map((e) => e.name).filter((u) => /\.(woff2?|ttf|otf)(\?|$)/.test(u) && !u.startsWith(new URL(document.URL).origin)),
     bulbs: document.querySelectorAll('.title-screen .chenillard').length,
     poster: getComputedStyle(document.querySelector('.title-screen')).backgroundImage.includes('url('),
   }));
   check(id.verb === 'Lancer' || id.verb === 'Reprendre', `${label} : le bouton d'action dit « ${id.verb} » (le verbe du jeu, pas « Jouer »)`);
   check(id.neon, `${label} : logo en Monoton, police embarquée et chargée`);
+  check(id.fonts.length === 0 && id.outside.length === 0, `${label} : Monoton, Outfit et Bungee embarquées et chargées${id.fonts.length ? ` (non chargées : ${id.fonts.join(', ')})` : ''}${id.outside.length ? ` (venues d'ailleurs : ${id.outside.join(', ')})` : ''}`);
   check(id.bulbs >= 2 && !id.poster, `${label} : enseigne à ampoules, et la peinture n'est plus une affiche plein écran`);
   const rec = await reelReading(page, '.title-screen [data-testid=rouleaux]');
   check(rec && rec.reels === 8 && rec.read === rec.score && rec.hidden, `${label} : compteur à rouleaux du record (${rec?.read})`);
