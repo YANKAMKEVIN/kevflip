@@ -51,6 +51,25 @@ const waitScreen = (page, name, timeout = 30000) => page.waitForFunction((n) => 
 const click = (page, id) => page.locator(`[data-testid="${id}"]`).first().click();
 const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` });
 const state = (page) => page.evaluate(() => window.__kevflip.state());
+/**
+ * Au-dessus de la table, l'habillage reste un décor fixe : aucune animation sans fin (hors main du
+ * premier geste guidé) et aucun calque forcé par `will-change`. L'émulateur Android de la CI, sans
+ * carte graphique, ne tient pas une pile de calques animés au-dessus du canvas de jeu.
+ */
+async function decorsFixes(page, quand) {
+  const r = await page.evaluate(() => {
+    const ecran = document.querySelector('.game-screen');
+    const sansFin = document
+      .getAnimations()
+      .filter((a) => a.effect?.getComputedTiming().iterations === Infinity && a.playState === 'running')
+      .map((a) => a.effect.target)
+      .filter((t) => t && ecran.contains(t) && !t.closest('.guide'))
+      .map((t) => t.className || t.tagName);
+    const forces = [...ecran.querySelectorAll('*')].filter((e) => getComputedStyle(e).willChange !== 'auto').map((e) => e.className || e.tagName);
+    return { sansFin, forces };
+  });
+  if (r.sansFin.length || r.forces.length) fail(`${quand} : décors animés au-dessus de la table (sans fin : ${r.sansFin.join(', ') || 'aucun'} ; will-change : ${r.forces.join(', ') || 'aucun'})`);
+}
 
 /** Le canvas de la table est-il vraiment dessiné (assez de couleurs différentes) ? */
 async function canvasAlive(page) {
@@ -128,6 +147,7 @@ async function desktop(browser) {
   await page.keyboard.up('ShiftLeft');
   await page.waitForTimeout(800);
   await shot(page, '04_partie_lagon');
+  await decorsFixes(page, 'en partie');
   log('lanceur et batteurs OK');
 
   // Pause, reprise, quitter puis reprendre la partie.
@@ -135,6 +155,7 @@ async function desktop(browser) {
   await page.waitForSelector('[data-testid=resume-play]');
   if (!(await state(page)).paused) fail('pause inactive');
   await shot(page, '05_pause');
+  await decorsFixes(page, 'en pause');
   await click(page, 'resume-play');
   if ((await state(page)).paused) fail('reprise inactive');
   await page.keyboard.press('Escape');

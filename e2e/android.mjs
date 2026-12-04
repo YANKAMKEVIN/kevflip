@@ -50,10 +50,15 @@ try {
   const page = await launch(APK);
   await until(page, 'le jeu démarre', () => document.body.dataset.screen === 'title' && !!document.querySelector('[data-testid=play]'), 30000);
   check(true, `appli ouverte et écran titre affiché en ${((Date.now() - t0) / 1000).toFixed(1)} s`);
-  await page.evaluate(() => document.fonts.ready);
   // Les trois lettrages du jeu : Monoton (néon du logo et des titres), Outfit (textes), Bungee
-  // (chiffres dessinés sur la table). Chacun doit être chargé, et tous viennent de l'appli elle-même.
-  // (Le parcours ne charge rien lui-même : c'est l'appli qui doit avoir chargé ses polices.)
+  // (chiffres dessinés sur la table, que l'appli précharge une fois ses feuilles de style lues).
+  // Chacun doit être chargé, et tous viennent de l'appli elle-même. Le parcours ne charge rien
+  // lui-même : il laisse à l'appli le temps de finir (document chargé, polices prêtes, 15 s au plus).
+  await page.waitForFunction(() => document.readyState === 'complete', null, { timeout: 15000 }).catch(() => {});
+  await page.evaluate(() => document.fonts.ready);
+  await page
+    .waitForFunction(() => ['Monoton', 'Outfit', 'Bungee'].every((n) => [...document.fonts].some((f) => f.family.includes(n) && f.status === 'loaded')), null, { timeout: 15000, polling: 250 })
+    .catch(() => {});
   const fonts = await page.evaluate(() => {
     const faces = [...document.fonts];
     const loaded = (name) => document.fonts.check(`20px ${name}`) && faces.some((f) => f.family.includes(name) && f.status === 'loaded');
