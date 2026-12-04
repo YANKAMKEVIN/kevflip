@@ -32,10 +32,3 @@ export function loadArt(id: string): Promise<HTMLImageElement | null> {
   }
   return p;
 }
-
-/** Fond CSS d'une illustration avec voile pour la lisibilité. */
-export function artBg(id: string, veil = 0.5): string {
-  const url = artUrl(id);
-  const v = `linear-gradient(180deg, rgba(6,4,14,${veil * 0.5}) 0%, rgba(6,4,14,${veil}) 60%, rgba(6,4,14,${Math.min(1, veil + 0.35)}) 100%)`;
-  return url ? `background-image:${v},url('${url}')` : `background-image:${v},radial-gradient(circle at 60% 30%, #3a2a6a, #07050e 70%)`;
-}
