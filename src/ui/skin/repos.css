@@ -1,0 +1,28 @@
+/* Mouvement réduit : les ampoules restent allumées, les rouleaux sautent au chiffre, rien ne rebondit. */
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .table-card,
+  .rouleau-bande {
+    transition: none;
+  }
+  .chenillard i {
+    animation: none;
+    opacity: 0.85;
+  }
+  .btn.cta,
+  .guide-hand,
+  .guide-ring {
+    animation: none;
+  }
+  .guide-hand {
+    transform: rotate(18deg);
+  }
+  .guide[data-step='battre'] .guide-hand {
+    transform: none;
+  }
+  /* Tout est là d'un coup, sans délai. */
+  .stag {
+    animation: none;
+    animation-delay: 0s;
+  }
+}

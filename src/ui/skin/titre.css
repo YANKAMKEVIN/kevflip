@@ -1,0 +1,231 @@
+/* Accueil : le flipper vu de face. Fronton (enseigne, glace peinte, compteur) puis caisse laquée. */
+.title-screen {
+  height: 100dvh;
+  padding: 0;
+  overflow: hidden;
+  background: radial-gradient(90% 60% at 50% 30%, #2b2726 0%, #0a0a0a 75%);
+}
+.meuble {
+  position: relative;
+  height: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+/* ————— Le fronton : caisson noir serti de chrome ————— */
+.caisson {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: 10px;
+  right: 10px;
+  bottom: 36%;
+  display: flex;
+  flex-direction: column;
+  border: 4px solid transparent;
+  border-radius: 8px 8px 3px 3px;
+  background: linear-gradient(#0b0b0b, #0b0b0b) padding-box, var(--rail) border-box;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.7);
+  overflow: hidden;
+}
+.enseigne {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px 9px;
+  background: linear-gradient(180deg, #1c1a19, #0b0b0b);
+}
+.logo {
+  margin: 2px 0 0;
+  font: 400 clamp(40px, 16.4vw, 76px) / 1 var(--neon);
+  white-space: nowrap;
+  /* Le tube rouge double chaque lettre, un cran plus bas. */
+  text-shadow:
+    0 3px 0 var(--rouge),
+    0 0 22px rgba(198, 22, 43, 0.7);
+}
+.logo-kev {
+  color: var(--ink);
+}
+.logo-flip {
+  color: var(--gold);
+}
+.tagline {
+  margin: 0;
+  font: 600 12.5px/1.2 var(--body);
+  letter-spacing: 0.4px;
+  color: var(--muted);
+}
+/* La glace : la peinture du titre, derrière sa vitre, entre deux baguettes chromées. */
+.glace {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-block: 3px solid;
+  border-image: var(--rail) 1;
+  background: #1a1716 center 32% / cover no-repeat;
+  box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.75);
+}
+/* Reflet de la vitre. */
+.glace::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0.16) 0 12%, rgba(255, 255, 255, 0) 12.5% 30%, rgba(255, 255, 255, 0.07) 30.5% 36%, rgba(255, 255, 255, 0) 36.5%);
+  pointer-events: none;
+}
+.notice {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 3px;
+  background: var(--gold);
+  color: var(--noir);
+  font: 800 13px/1.25 var(--body);
+}
+.tableau {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 8px 10px;
+}
+.title-stats {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ————— La caisse : tôle laquée rouge, pochoirs jaunes, barre chromée ————— */
+.caisse {
+  position: absolute;
+  top: 64%;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background:
+    /* La barre chromée qui ferme le haut de la caisse. */
+    linear-gradient(180deg, #f1f3f5 0 2px, #8b9199 2px 7px, #3a3d42 7px 9px, rgba(0, 0, 0, 0.5) 9px, rgba(0, 0, 0, 0) 22px),
+    /* Double filet jaune au pochoir. */
+    linear-gradient(var(--gold), var(--gold)) 0 26px / 100% 5px no-repeat,
+    linear-gradient(var(--gold), var(--gold)) 0 35px / 100% 2px no-repeat,
+    /* Rayons au pochoir, ton sur ton, qui partent du pied de la machine. */
+    repeating-conic-gradient(from -80deg at 50% 118%, rgba(0, 0, 0, 0) 0 8deg, rgba(60, 0, 8, 0.28) 8deg 16deg),
+    linear-gradient(180deg, #a81124 0%, var(--rouge) 24%, #9c1022 100%);
+}
+/* Le bouton d'action : centré entre 72 et 79 % de la hauteur, sous le pouce, sur la porte chromée. */
+.title-cta {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 75.5%;
+  transform: translateY(-50%);
+  display: flex;
+  justify-content: center;
+}
+.porte {
+  width: min(344px, 100%);
+  padding: 9px 20px;
+  border-radius: 4px;
+  background:
+    radial-gradient(circle at 9px 9px, #2a2d31 0 1px, #7b818a 1.5px 3.5px, rgba(0, 0, 0, 0) 4px),
+    radial-gradient(circle at calc(100% - 9px) 9px, #2a2d31 0 1px, #7b818a 1.5px 3.5px, rgba(0, 0, 0, 0) 4px),
+    radial-gradient(circle at 9px calc(100% - 9px), #2a2d31 0 1px, #7b818a 1.5px 3.5px, rgba(0, 0, 0, 0) 4px),
+    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), #2a2d31 0 1px, #7b818a 1.5px 3.5px, rgba(0, 0, 0, 0) 4px),
+    var(--tole);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.3),
+    0 8px 18px rgba(40, 0, 6, 0.6);
+}
+.btn.cta {
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -6px 12px rgba(60, 0, 8, 0.5),
+    0 2px 0 #4a4e55;
+  animation: cta-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+.cta-label {
+  font: 800 25px/1 var(--body);
+  letter-spacing: 4px;
+  margin-right: -4px;
+}
+.cta-sub {
+  font: 600 12.5px/1 var(--body);
+  letter-spacing: 0.4px;
+  text-transform: none;
+}
+@keyframes cta-in {
+  from {
+    transform: scale(0.9);
+  }
+}
+.title-nav {
+  position: absolute;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(440px, calc(100% - 20px));
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.title-nav .btn {
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Téléphone couché : le fronton s'étale (enseigne, glace, compteur côte à côte). */
+@media (orientation: landscape) and (max-height: 520px) {
+  .meuble {
+    max-width: 780px;
+  }
+  .caisson {
+    top: max(6px, env(safe-area-inset-top));
+    bottom: 40%;
+    flex-direction: row;
+    align-items: stretch;
+  }
+  .enseigne {
+    justify-content: center;
+    padding: 6px 12px;
+  }
+  .logo {
+    font-size: 52px;
+  }
+  .glace {
+    border-block: 0;
+    border-inline: 3px solid;
+    border-image: linear-gradient(90deg, #fbfcfd, #8b9199 50%, #d7dbe0) 1;
+  }
+  .tableau {
+    justify-content: center;
+    padding: 6px 12px;
+  }
+  .caisse {
+    top: 60%;
+  }
+  .porte {
+    padding: 4px 20px;
+  }
+  .btn.cta {
+    min-height: 56px;
+  }
+  .title-nav {
+    bottom: max(5px, env(safe-area-inset-bottom));
+  }
+}
