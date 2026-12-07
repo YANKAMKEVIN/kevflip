@@ -168,11 +168,14 @@ describe('cibles tactiles et repos', () => {
     expect(css).not.toMatch(/will-change/);
     expect(bloc('.game-screen .chenillard i')).toMatch(/animation: none;/);
     expect(bloc('.game-screen .rouleau-bande')).toMatch(/transition: none;/);
-    // En partie, les tambours sont peints dans un canvas, repeint seulement quand le score change.
+    // En partie, des tambours arrêtés : cases de texte, seul le texte d'un tambour qui change est remplacé.
     expect(lire('ui/widgets/fronton.ts')).toContain('new TamboursFixes()');
     const tambours = lire('ui/widgets/tambours.ts');
-    expect(tambours).toContain('if (v === this.dernier) return;');
-    expect(tambours.slice(tambours.indexOf('  private peindre(): void {'))).not.toMatch(/\bnew |\[\s*\.\.\.|\.map\(|createElement|Gradient/);
+    const set = tambours.slice(tambours.indexOf('  set(score: number): void {'));
+    expect(set).toContain('if (v === this.dernier) return;');
+    expect(set).toContain('this.textes[i].data = CHIFFRES[d];');
+    expect(set).not.toMatch(/\bnew |\[\s*\.\.\.|\.map\(|createElement|innerHTML|getContext/);
+    expect(tambours).not.toMatch(/getContext|h\('canvas'|\.style\.transform/);
     const jeu = readFileSync(new URL('jeu.css', SKIN), 'utf8');
     expect(jeu).not.toMatch(/(?:^|[\s;{])(?:filter|backdrop-filter|clip-path|mix-blend-mode|animation):/);
   });

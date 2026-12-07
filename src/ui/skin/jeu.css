@@ -41,8 +41,8 @@
   justify-content: space-between;
   gap: 4px 10px;
 }
-.fronton .rouleaux {
-  --rs: 22px;
+.fronton .tambours {
+  --rs: 20px;
 }
 /* Voyants « bille en jeu » : celui de la bille en cours est allumé, cerclé et en gras. */
 .billes {
@@ -285,8 +285,8 @@
   .fronton-haut {
     justify-content: center;
   }
-  .fronton .rouleaux {
-    --rs: 17px;
+  .fronton .tambours {
+    --rs: 16px;
   }
   .dmd-wrap {
     width: 100%;

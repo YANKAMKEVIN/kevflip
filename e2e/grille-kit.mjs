@@ -116,14 +116,18 @@ export function geometry(page, sel) {
 /**
  * L'afficheur à rouleaux : le score qu'il porte, et celui qu'on lit vraiment sur les tambours
  * (le chiffre de chaque bande qui se trouve dans la fenêtre, d'après sa `transform` ; en partie,
- * les chiffres que le canvas des tambours a peints).
+ * le texte des tambours arrêtés).
  */
 export function reelReading(page, sel = '.fronton [data-testid=rouleaux]') {
   return page.evaluate((sel) => {
     const el = document.querySelector(sel);
     if (!el) return null;
-    // En partie, les tambours sont peints dans un canvas qui note les chiffres qu'il a peints.
-    if (el.tagName === 'CANVAS') return { score: Number(el.dataset.score), read: Number(el.dataset.lu), reels: (el.dataset.lu || '').length, hidden: true };
+    // En partie, des tambours arrêtés : on lit le chiffre écrit sur chacun ; le compteur est une
+    // image pour les lecteurs d'écran (role=img, nom = le score), ses tambours ne sont pas lus un à un.
+    if (el.classList.contains('tambours')) {
+      const digits = [...el.querySelectorAll('.tambour')].map((t) => t.textContent);
+      return { score: Number(el.dataset.score), read: Number(digits.join('')), reels: digits.length, hidden: el.getAttribute('role') === 'img' && el.getAttribute('aria-label') === `${el.dataset.score} point${Number(el.dataset.score) > 1 ? 's' : ''}` };
+    }
     const digits = [...el.querySelectorAll('.rouleau')].map((r) => {
       const band = r.querySelector('.rouleau-bande');
       // La transform est écrite en em, un pas de bande par chiffre : le rapport donne le chiffre visible.

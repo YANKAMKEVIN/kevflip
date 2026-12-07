@@ -56,18 +56,30 @@
   gap: 8px;
 }
 
-/* Tambours arrêtés (score final, initiales) : mêmes tambours, sans bande. */
+/* Tambours arrêtés (score final, compteur de partie) : mêmes tambours, sans bande ; le galbe est
+   une petite image fixe (motifs.css). */
 .tambour {
   display: inline-block;
   min-width: 0.8em;
   padding: 0 0.06em;
   border-radius: 2px;
   color: var(--noir);
-  background: linear-gradient(180deg, #b5ae9c 0%, var(--creme) 28%, #fffaf0 50%, var(--creme) 72%, #b5ae9c 100%);
+  background: var(--galbe) 0 0 / 100% 100% no-repeat;
   text-align: center;
 }
-/* Compteur de partie : les mêmes tambours, peints dans un canvas (voir widgets/tambours.ts). */
+/* Compteur de partie : une fenêtre chromée de tambours arrêtés, des cases de texte peintes avec le
+   fronton (voir widgets/tambours.ts) : ni canvas, ni bande, ni découpe au-dessus de la table. */
 .tambours {
-  display: block;
-  border-radius: 3px;
+  --rs: 20px;
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: linear-gradient(#050505, #050505) padding-box, var(--rail) border-box;
+  font: 800 var(--rs) / 1.2 var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.tambours .millier {
+  margin-left: 0.22em;
 }
