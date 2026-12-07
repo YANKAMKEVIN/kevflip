@@ -75,6 +75,27 @@ const sortie = (cmd, args) => {
   }
 };
 
+/**
+ * Pile du plantage de l'émulateur lue par gdb dans le vidage mémoire : registres, fil fautif, pile
+ * brute symbolisée (le compteur ordinal tombe hors de tout module : on lit les adresses de retour
+ * restées sur la pile) et bibliothèques chargées, pour savoir quel composant de l'émulateur a planté.
+ */
+function pileGdb() {
+  const long = (cmd, args, ms) => {
+    try {
+      return execFileSync(cmd, args, { encoding: 'utf8', timeout: ms, maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'pipe'] });
+    } catch (e) {
+      return String(e.stdout || '') + String(e.stderr || '');
+    }
+  };
+  long('sudo', ['-n', 'apt-get', 'install', '-y', '-qq', 'gdb'], 180000);
+  const gdb = ['set pagination off', 'info registers rip rsp rbp', 'bt 25', 'x/80ga $rsp', 'thread', 'info threads', 'info sharedlibrary'].map((c) => `-ex '${c}'`).join(' ');
+  const sortieGdb = long('sudo', ['-n', 'coredumpctl', 'debug', '--no-pager', `--debugger-arguments=-batch -nx ${gdb}`], 420000);
+  const lignes = sortieGdb.split('\n').filter((l) => /^(rip|rsp|rbp)\s|^#\d|^0x[0-9a-f]+.*<|^\[Current thread|^\*\s|^0x[0-9a-f]+\s+0x[0-9a-f]+\s+(Yes|No)|\.so|qemu-system/.test(l.trim()));
+  console.log(`      pile de l'émulateur (gdb) : ${lignes.length ? '' : sortieGdb.slice(-600)}`);
+  for (const l of lignes.slice(0, 200)) console.log(`      | ${l.trim().slice(0, 220)}`);
+}
+
 /** Bilan de l'hôte après un échec : derniers relevés, messages du noyau, rapports de plantage. */
 export function bilanHote() {
   if (minuteur) clearInterval(minuteur);
@@ -110,6 +131,7 @@ export function bilanHote() {
     const utiles = info.split('\n').filter((l) => /Signal|Executable|Storage|Stack trace|^\s*#\d/.test(l));
     console.log(`      plantage de l'émulateur (coredumpctl) : ${utiles.length ? '' : 'aucun rapport'}`);
     for (const l of utiles.slice(0, 70)) console.log(`      | ${l.trim()}`);
+    if (/Storage:.*present/.test(info)) pileGdb();
   }
   const dossier = '/tmp/android-runner';
   if (existsSync(dossier)) {
