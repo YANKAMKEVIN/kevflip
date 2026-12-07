@@ -63,14 +63,17 @@ export async function screenPoint(page, cssX, cssY) {
 let focusSignale = false;
 export async function front() {
   const reprise = await resumedNow();
-  const focus = await focusNow();
   if (reprise.includes(PKG)) {
-    if (!focus.includes(PKG) && !focusSignale) {
+    // Le focus de fenêtre n'est relu qu'une fois, pour le journal : `dumpsys window` tient le verrou
+    // du gestionnaire de fenêtres le temps de tout écrire, ce qui retarde l'image suivante de l'appli.
+    if (!focusSignale) {
       focusSignale = true;
-      console.log(`      focus de fenêtre ailleurs (${focus || 'vide'}) mais activité de l'appli reprise au premier plan (${reprise}) : pas de relance`);
+      const focus = await focusNow();
+      console.log(`      premier plan : ${reprise}${focus.includes(PKG) ? '' : ` ; focus de fenêtre ailleurs (${focus || 'vide'}), pas de relance`}`);
     }
     return;
   }
+  const focus = await focusNow();
   console.log(`      appli passée derrière l'écran d'accueil : retour au premier plan (activité reprise : ${reprise || 'aucune'} ; focus : ${focus || 'vide'})`);
   for (const l of evenements(6)) console.log(`      | ${l.trim()}`);
   await sh(`am start -W -n ${PKG}/.MainActivity`);
