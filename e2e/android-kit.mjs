@@ -134,7 +134,7 @@ async function suivreJournal() {
 const UTILE = /lowmemorykiller|lmkd|Low on memory|OutOfMemory|oom|ANR in|not responding|FATAL|Fatal signal|AndroidRuntime|has died|chromium.*(crash|Renderer|GPU|gpu)|GpuProcess|EGL|GLES|gralloc|SurfaceFlinger.*(error|fail)|Watchdog|Capacitor\/Console/i;
 /** Événements du système qui expliquent une appli sortie du premier plan : ANR, processus tué ou
  * mort (appli, WebView, rendu), activité remise en pause ou au premier plan. */
-const EVENEMENT = /ANR|not responding|am_anr|am_crash|am_proc_died|am_kill|am_proc_start|am_focused_|wm_on_paused|wm_on_resume|wm_set_resumed|Input dispatching timed out|has died|Killing \d+:|Process .* died|sandboxed_process|privileged_process|webview.*(crash|died)|Renderer process|watchdog/i;
+const EVENEMENT = /\bANR\b|not responding|am_anr|am_crash|am_proc_died|am_kill|am_proc_start|am_focused_|wm_on_paused|wm_on_resume|wm_set_resumed|Input dispatching timed out|has died|Killing \d+:|Process .* died|sandboxed_process|privileged_process|[Ww]eb[Vv]iew.*(crash|died)|Renderer process|Watchdog.*(Blocked|GOODBYE|killing)/;
 let evenementsVus = 0;
 /** Les `n` derniers événements de ce genre arrivés depuis le dernier appel. */
 function evenements(n) {

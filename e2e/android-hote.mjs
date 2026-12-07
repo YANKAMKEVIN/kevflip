@@ -88,6 +88,15 @@ export function bilanHote() {
     .slice(-15);
   console.log(`      noyau : ${noyau.length ? '' : 'rien sur la mémoire, qemu ou un plantage'}`);
   for (const l of noyau) console.log(`      | ${l.trim()}`);
+  // L'émulateur qui disparaît sans un mot : plantage (rapport apport, vidage mémoire) ou arrêt demandé ?
+  console.log(`      vidage mémoire de l'hôte : ${readFileSync('/proc/sys/kernel/core_pattern', 'utf8').trim()}`);
+  const plantages = [
+    ...sortie('ls', ['-la', '/var/crash', '/var/lib/systemd/coredump']).split('\n'),
+    ...sortie('sudo', ['-n', 'tail', '-n', '20', '/var/log/apport.log']).split('\n'),
+    ...sortie('sudo', ['-n', 'journalctl', '--no-pager', '-o', 'short-precise', '--since', '-15min', '-t', 'systemd-coredump', '-t', 'apport', '-t', 'kernel']).split('\n').filter((l) => /qemu|emulator|core|apport|signal|killed/i.test(l)),
+  ].filter((l) => l.trim() && !/^total|\s\.\.?$/.test(l));
+  console.log(`      plantages enregistrés par l'hôte : ${plantages.length ? '' : 'aucun'}`);
+  for (const l of plantages.slice(-30)) console.log(`      | ${l.trim()}`);
   const dossier = '/tmp/android-runner';
   if (existsSync(dossier)) {
     const contenu = sortie('find', [dossier, '-maxdepth', '3', '-mmin', '-30', '-type', 'f'])
