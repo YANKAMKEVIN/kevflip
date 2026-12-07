@@ -11,12 +11,12 @@
   display: block;
   height: 10px;
   /* Douilles éteintes : toujours visibles sous les ampoules. */
-  background: radial-gradient(circle at center, #6b5a1c 0 2.5px, #2b2410 3px 4px, rgba(0, 0, 0, 0) 4.5px) 0 50% / var(--pas) 10px repeat-x;
+  background: var(--douille) 0 50% / var(--pas) 10px repeat-x;
 }
 .chenillard i {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at center, #fffbe0 0 1.5px, var(--gold) 2px 3.4px, rgba(247, 208, 70, 0.35) 4px, rgba(247, 208, 70, 0) 5px) 0 50% / calc(var(--pas) * 3) 10px repeat-x;
+  background: var(--ampoule) 0 50% / calc(var(--pas) * 3) 10px repeat-x;
   opacity: 0.85;
 }
 .chenillard i:nth-child(2) {

@@ -16,7 +16,7 @@
   border: 4px solid transparent;
   border-radius: 6px;
   background: linear-gradient(var(--laque), var(--laque)) padding-box, var(--rail) border-box;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.45);
   cursor: pointer;
   transition: transform 0.15s;
 }
@@ -32,7 +32,7 @@
   background-position: center 25%;
   border-bottom: 3px solid;
   border-image: var(--rail) 1;
-  box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.7);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.55);
 }
 .card-body {
   flex: 1;
@@ -101,7 +101,7 @@
 }
 .unlock-fill {
   height: 100%;
-  background: repeating-linear-gradient(90deg, var(--gold) 0 6px, #8a6f12 6px 8px);
+  background: var(--jauge-fine) 0 0 / 8px 100% repeat-x;
 }
 .unlock-text {
   font-size: 12px;

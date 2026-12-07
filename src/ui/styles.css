@@ -1,5 +1,6 @@
 /* Habillage « flipper électromécanique » : chaque feuille porte une pièce de la machine. */
 @import './skin/jetons.css';
+@import './skin/motifs.css';
 @import './skin/base.css';
 @import './skin/chenillard.css';
 @import './skin/rouleaux.css';

@@ -19,8 +19,8 @@
   color: var(--noir);
   text-transform: uppercase;
   box-shadow:
-    0 0 16px rgba(247, 208, 70, 0.45),
-    0 4px 10px rgba(0, 0, 0, 0.6);
+    0 0 0 2px rgba(247, 208, 70, 0.35),
+    0 4px 0 2px rgba(0, 0, 0, 0.5);
 }
 .touch-hint span {
   padding: 7px 10px;
@@ -53,8 +53,8 @@
   border-radius: 50%;
   border: 3px solid var(--gold);
   box-shadow:
-    0 0 18px rgba(247, 208, 70, 0.7),
-    inset 0 0 18px rgba(247, 208, 70, 0.35);
+    0 0 0 3px rgba(247, 208, 70, 0.35),
+    inset 0 0 0 3px rgba(247, 208, 70, 0.3);
   animation: guide-ring 1.2s ease-in-out infinite;
 }
 .guide-hand {
