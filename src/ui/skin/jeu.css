@@ -350,7 +350,3 @@
     display: none;
   }
 }
-/* ESSAI CI (à retirer) : rouleaux masqués en partie, pour isoler le blocage de l'émulateur. */
-.game-screen .rouleaux {
-  display: none;
-}
