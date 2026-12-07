@@ -116,8 +116,7 @@
 }
 .timer-fill {
   height: 100%;
-  /* Segments d'ampoules : une image fixe répétée (pas de dégradé répété). */
-  background: var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 10 1' preserveAspectRatio='none'%3E%3Cpath fill='%238a6f12' d='M8 0h2v1H8z'/%3E%3C/svg%3E") 0 0 / 10px 100% repeat-x;
+  background: repeating-linear-gradient(90deg, var(--gold) 0 8px, #8a6f12 8px 10px);
   transform-origin: left;
   transform: scaleX(0);
 }

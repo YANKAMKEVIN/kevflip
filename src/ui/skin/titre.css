@@ -114,8 +114,8 @@
     /* Double filet jaune au pochoir. */
     linear-gradient(var(--gold), var(--gold)) 0 26px / 100% 5px no-repeat,
     linear-gradient(var(--gold), var(--gold)) 0 35px / 100% 2px no-repeat,
-    /* Rayons au pochoir, ton sur ton, qui partent du pied de la machine (image fixe). */
-    url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 400 300' preserveAspectRatio='xMidYMax slice'%3E%3Cpath fill='%233c0008' fill-opacity='.28' d='M200 354L-839 954L-913 804ZM200 354L-964 644L-993 479ZM200 354L-999 312L-982 146ZM200 354L-941 -17L-879 -172ZM200 354L-795 -317L-692 -449ZM200 354L-571 -565L-436 -664ZM200 354L-288 -742L-131 -800ZM200 354L33 -834L200 -846ZM200 354L367 -834L531 -800ZM200 354L688 -742L836 -664ZM200 354L971 -565L1092 -449ZM200 354L1195 -317L1279 -172ZM200 354L1341 -17L1382 146ZM200 354L1399 312L1393 479ZM200 354L1364 644L1313 804Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat,
+    /* Rayons au pochoir, ton sur ton, qui partent du pied de la machine. */
+    repeating-conic-gradient(from -80deg at 50% 118%, rgba(0, 0, 0, 0) 0 8deg, rgba(60, 0, 8, 0.28) 8deg 16deg),
     linear-gradient(180deg, #a81124 0%, var(--rouge) 24%, #9c1022 100%);
 }
 /* Le bouton d'action : centré entre 72 et 79 % de la hauteur, sous le pouce, sur la porte chromée. */
@@ -133,11 +133,10 @@
   padding: 9px 20px;
   border-radius: 4px;
   background:
-    /* Quatre vis aux coins (une petite image fixe, pas des dégradés radiaux). */
-    url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 8 8'%3E%3Ccircle cx='4' cy='4' r='3.75' fill='%237b818a'/%3E%3Ccircle cx='4' cy='4' r='1.25' fill='%232a2d31'/%3E%3C/svg%3E") left 5px top 5px / 8px 8px no-repeat,
-    url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 8 8'%3E%3Ccircle cx='4' cy='4' r='3.75' fill='%237b818a'/%3E%3Ccircle cx='4' cy='4' r='1.25' fill='%232a2d31'/%3E%3C/svg%3E") right 5px top 5px / 8px 8px no-repeat,
-    url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 8 8'%3E%3Ccircle cx='4' cy='4' r='3.75' fill='%237b818a'/%3E%3Ccircle cx='4' cy='4' r='1.25' fill='%232a2d31'/%3E%3C/svg%3E") left 5px bottom 5px / 8px 8px no-repeat,
-    url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 8 8'%3E%3Ccircle cx='4' cy='4' r='3.75' fill='%237b818a'/%3E%3Ccircle cx='4' cy='4' r='1.25' fill='%232a2d31'/%3E%3C/svg%3E") right 5px bottom 5px / 8px 8px no-repeat,
+    radial-gradient(circle at 9px 9px, #2a2d31 0 1px, #7b818a 1.5px 3.5px, rgba(0, 0, 0, 0) 4px),
+    radial-gradient(circle at calc(100% - 9px) 9px, #2a2d31 0 1px, #7b818a 1.5px 3.5px, rgba(0, 0, 0, 0) 4px),
+    radial-gradient(circle at 9px calc(100% - 9px), #2a2d31 0 1px, #7b818a 1.5px 3.5px, rgba(0, 0, 0, 0) 4px),
+    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), #2a2d31 0 1px, #7b818a 1.5px 3.5px, rgba(0, 0, 0, 0) 4px),
     var(--tole);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
