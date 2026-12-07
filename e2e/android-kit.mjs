@@ -57,8 +57,10 @@ export async function screenPoint(page, cssX, cssY) {
 /** Ramène l'appli au premier plan si l'écran d'accueil d'Android est repassé devant (sur
  * l'émulateur lent, le lanceur sort parfois d'un « ne répond pas » par-dessus l'appli). */
 export async function front() {
-  if (await inForeground()) return;
-  console.log("      appli passée derrière l'écran d'accueil : retour au premier plan");
+  const focus = await focusNow();
+  if (focus.includes(PKG)) return;
+  console.log(`      appli passée derrière l'écran d'accueil : retour au premier plan (focus : ${focus || 'vide'})`);
+  for (const l of evenements(6)) console.log(`      | ${l.trim()}`);
   await sh(`am start -W -n ${PKG}/.MainActivity`);
   await sleep(1500);
 }
@@ -110,7 +112,7 @@ let reste = '';
 async function suivreJournal() {
   writeFileSync(FLUX, '');
   try {
-    journal = await device.open('shell:logcat -v time');
+    journal = await device.open('shell:logcat -b main,system,crash,events -v time');
   } catch (e) {
     console.log(`      journal en direct indisponible : ${e instanceof Error ? e.message : e}`);
     return;
@@ -130,7 +132,27 @@ async function suivreJournal() {
 }
 /** Lignes utiles du journal (mémoire, rendu, plantages) pour comprendre un appareil qui ne répond plus. */
 const UTILE = /lowmemorykiller|lmkd|Low on memory|OutOfMemory|oom|ANR in|not responding|FATAL|Fatal signal|AndroidRuntime|has died|chromium.*(crash|Renderer|GPU|gpu)|GpuProcess|EGL|GLES|gralloc|SurfaceFlinger.*(error|fail)|Watchdog|Capacitor\/Console/i;
+/** Événements du système qui expliquent une appli sortie du premier plan : ANR, processus tué ou
+ * mort (appli, WebView, rendu), activité remise en pause ou au premier plan. */
+const EVENEMENT = /ANR|not responding|am_anr|am_crash|am_proc_died|am_kill|am_proc_start|am_focused_|wm_on_paused|wm_on_resume|wm_set_resumed|Input dispatching timed out|has died|Killing \d+:|Process .* died|sandboxed_process|privileged_process|webview.*(crash|died)|Renderer process|watchdog/i;
+let evenementsVus = 0;
+/** Les `n` derniers événements de ce genre arrivés depuis le dernier appel. */
+function evenements(n) {
+  let toutes = [];
+  try {
+    toutes = readFileSync(FLUX, 'utf8').split('\n');
+  } catch {
+    return [];
+  }
+  const nouveaux = toutes.slice(evenementsVus).filter((l) => EVENEMENT.test(l));
+  evenementsVus = toutes.length;
+  return nouveaux.slice(-n);
+}
 function bilanJournal() {
+  evenementsVus = 0;
+  const ev = evenements(60);
+  console.log(`      événements du système sur tout le parcours (ANR, processus, premier plan) : ${ev.length}`);
+  for (const l of ev) console.log(`      | ${l.trim()}`);
   if (!dernieres.length) return;
   const utiles = dernieres.filter((l) => UTILE.test(l)).slice(-30);
   console.log(`      journal en direct, ${dernieres.length} dernières lignes gardées ; lignes utiles :`);
@@ -206,9 +228,10 @@ export async function rotate(page, r) {
 }
 
 /** L'appli est-elle encore au premier plan ? */
+/** Fenêtre qui a le focus (plus sûr que la liste des activités, qui garde la dernière reprise). */
+const focusNow = async () => (await sh('dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -2')).trim().replace(/\s+/g, ' ');
 export async function inForeground() {
-  // Fenêtre qui a le focus (plus sûr que la liste des activités, qui garde la dernière reprise).
-  return (await sh('dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -2')).includes(PKG);
+  return (await focusNow()).includes(PKG);
 }
 
 /** Cadence d'images mesurée pendant 3 s dans la page. */
