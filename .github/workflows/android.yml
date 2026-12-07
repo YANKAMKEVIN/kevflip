@@ -113,7 +113,9 @@ jobs:
           # l'appli avec eux (« depends on provider …FontsProvider in dying proc »).
           ram-size: 6144M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          # Rendu ANGLE sur SwiftShader côté hôte : avec « swiftshader_indirect », qemu plantait en SEGV
+          # dans le GLES SwiftShader de l'hôte (vidages mémoire relevés), même recette que Kevmarée et Kevrage.
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
           script: npm run mobile:test -- kevflip-debug.apk
       - name: Captures et journal
         if: always()
