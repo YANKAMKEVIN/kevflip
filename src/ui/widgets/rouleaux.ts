@@ -23,14 +23,20 @@ export function chiffres(score: number, out: Uint8Array): Uint8Array {
   return out;
 }
 
-/** Les dix positions d'une bande, préparées une fois : seule `transform` change en jeu. */
+/** Les dix positions d'une bande, préparées une fois : seule `transform` change. */
 export const POSITIONS: readonly string[] = Array.from({ length: 10 }, (_, d) => `translateY(${d === 0 ? 0 : -(d * PAS_EM).toFixed(1)}em)`);
+/** Les dix chiffres d'un tambour fixe, préparés une fois. */
+export const CHIFFRES: readonly string[] = Array.from({ length: 10 }, (_, d) => String(d));
 
 /**
  * Afficheur à rouleaux d'un flipper électromécanique : une bande de chiffres 0 à 9 par rouleau,
  * glissée derrière sa fenêtre. `set()` ne touche au DOM que pour les rouleaux dont le chiffre
  * change (une chaîne déjà prête dans `style.transform`), et ne fait rien si le score est le même.
  * Les bandes sont cachées aux lecteurs d'écran ; `label` porte le nombre quand il est fixe.
+ *
+ * `fixe` (en partie) : un seul chiffre par tambour, changé sur place, sans bande, sans translation
+ * ni fenêtre découpée. Au-dessus de la table, l'émulateur Android sans carte graphique se bloque
+ * net à l'ouverture de la partie avec les bandes découpées ; les tambours fixes ont le même aspect.
  */
 export class Rouleaux {
   readonly el: HTMLElement;
@@ -38,18 +44,20 @@ export class Rouleaux {
   private readonly vus: Uint8Array;
   private readonly tampon: Uint8Array;
   private dernier = -1;
+  private readonly fixe: boolean;
 
-  constructor(n: number = NB_ROULEAUX, label?: string) {
+  constructor(n: number = NB_ROULEAUX, label?: string, fixe = false) {
+    this.fixe = fixe;
     this.vus = new Uint8Array(n);
     this.tampon = new Uint8Array(n);
     const cases: HTMLElement[] = [];
     for (let i = 0; i < n; i++) {
-      const bande = h('span', { class: 'rouleau-bande' }, ...Array.from({ length: 10 }, (_, d) => h('span', {}, String(d))));
+      const bande = fixe ? h('span', { class: 'rouleau-chiffre' }, CHIFFRES[0]) : h('span', { class: 'rouleau-bande' }, ...Array.from({ length: 10 }, (_, d) => h('span', {}, String(d))));
       this.bandes.push(bande);
       // Un petit écart tous les trois rouleaux en partant de la droite : les milliers se lisent.
       cases.push(h('span', { class: (n - i) % 3 === 0 && i > 0 ? 'rouleau millier' : 'rouleau' }, bande));
     }
-    this.el = h('div', { class: 'rouleaux', 'data-testid': 'rouleaux', 'data-score': '0', role: label ? 'img' : undefined, 'aria-label': label }, h('span', { class: 'rouleaux-bandes', 'aria-hidden': 'true' }, ...cases));
+    this.el = h('div', { class: fixe ? 'rouleaux fixe' : 'rouleaux', 'data-testid': 'rouleaux', 'data-score': '0', role: label ? 'img' : undefined, 'aria-label': label }, h('span', { class: 'rouleaux-bandes', 'aria-hidden': 'true' }, ...cases));
   }
 
   /** Score affiché (après plafond). */
@@ -66,7 +74,8 @@ export class Rouleaux {
       const d = this.tampon[i];
       if (d === this.vus[i]) continue;
       this.vus[i] = d;
-      this.bandes[i].style.transform = POSITIONS[d];
+      if (this.fixe) this.bandes[i].textContent = CHIFFRES[d];
+      else this.bandes[i].style.transform = POSITIONS[d];
     }
     this.el.dataset.score = String(v);
   }

@@ -52,6 +52,7 @@ describe('afficheur à rouleaux', () => {
     const set = src.slice(src.indexOf('  set(score: number): void {'));
     expect(set).toContain('if (v === this.dernier) return;');
     expect(set).toContain('this.bandes[i].style.transform = POSITIONS[d];');
+    expect(set).toContain('this.bandes[i].textContent = CHIFFRES[d];');
     expect(set).not.toMatch(/\bnew |\[\s*\.\.\.|\.map\(|\.split\(|innerHTML|createElement|`/);
   });
 
@@ -168,6 +169,11 @@ describe('cibles tactiles et repos', () => {
     expect(css).not.toMatch(/will-change/);
     expect(bloc('.game-screen .chenillard i')).toMatch(/animation: none;/);
     expect(bloc('.game-screen .rouleau-bande')).toMatch(/transition: none;/);
+    // Tambours fixes en partie : ni bande, ni fenêtre découpée, ni voile par-dessus le chiffre.
+    expect(lire('ui/widgets/fronton.ts')).toContain('new Rouleaux(NB_ROULEAUX, undefined, true)');
+    expect(bloc('.rouleaux.fixe .rouleau')).toMatch(/overflow: visible;/);
+    expect(bloc('.rouleaux.fixe .rouleau::after')).toMatch(/content: none;/);
+    expect(bloc('.rouleaux.fixe')).not.toMatch(/\d+px \d+px \d+px/);
     const jeu = readFileSync(new URL('jeu.css', SKIN), 'utf8');
     expect(jeu).not.toMatch(/(?:^|[\s;{])(?:filter|backdrop-filter|clip-path|mix-blend-mode|animation):/);
   });
