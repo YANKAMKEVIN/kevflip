@@ -239,3 +239,18 @@
     font-size: 14px;
   }
 }
+
+/* Téléphone couché : la fenêtre de pause tient dans la hauteur, sans faire défiler le voile
+   (un voile défilant devient un calque de plus à recomposer au-dessus de la table). */
+@media (max-height: 520px) {
+  .overlay {
+    padding: 8px 16px;
+  }
+  .pause-panel {
+    gap: 6px;
+    padding: 16px 18px 12px;
+  }
+  .pause-panel .btn {
+    min-height: 48px;
+  }
+}
