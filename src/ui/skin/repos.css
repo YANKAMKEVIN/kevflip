@@ -5,6 +5,7 @@
   .rouleau-bande {
     transition: none;
   }
+  .title-screen .chenillard i,
   .chenillard i {
     animation: none;
     opacity: 0.85;

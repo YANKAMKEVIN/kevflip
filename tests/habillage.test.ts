@@ -154,7 +154,14 @@ describe('cibles tactiles et repos', () => {
 
   it('le chenillard est décoratif (caché aux lecteurs d’écran) et n’anime que l’opacité', () => {
     expect(lire('ui/widgets/chenillard.ts')).toContain("'aria-hidden': 'true'");
-    expect(bloc('.chenillard i')).toMatch(/animation: chenillard [\d.]+s steps\(1, end\) infinite;/);
+    expect(bloc('.title-screen .chenillard i')).toMatch(/animation: chenillard [\d.]+s steps\(1, end\) \d;/);
+  });
+
+  it('le chenillard ne tourne que quelques tours, au titre : ampoules fixes dans les menus', () => {
+    const feuille = readFileSync(new URL('chenillard.css', SKIN), 'utf8');
+    expect(feuille).not.toMatch(/infinite/);
+    expect(bloc('.chenillard i')).not.toMatch(/animation/);
+    expect(bloc('.chenillard i')).toMatch(/opacity: 0\.85;/);
   });
 
   it('en partie, les décors du HUD sont fixes : ni calque forcé, ni ampoule qui clignote, ni rouleau qui glisse', () => {
