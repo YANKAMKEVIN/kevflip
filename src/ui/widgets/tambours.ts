@@ -46,7 +46,10 @@ export class TamboursFixes {
       height: Math.round(hauteur * dpr),
       style: `width:${this.largeur}px;height:${hauteur}px`,
     });
-    this.ctx = this.el.getContext('2d');
+    // Canvas tenu en mémoire ordinaire (`willReadFrequently`), pas sur la carte graphique : peint
+    // avec le fronton, il ne devient pas un calque composé de plus au-dessus de la table, qui en
+    // entraînerait d'autres (inscriptions, plaques) pour respecter l'ordre d'empilement.
+    this.ctx = this.el.getContext('2d', { willReadFrequently: true });
     this.ctx?.scale(dpr, dpr);
     this.set(0);
     // Chiffres repeints une fois la police du jeu prête (le premier dessin a pu se faire sans elle).
