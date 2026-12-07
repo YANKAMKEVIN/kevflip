@@ -1,0 +1,24 @@
+/* ESSAI CI (branche d'essai, jamais fusionnée) : habillage sans aucun effet peint (dégradés,
+   ombres floues, ombres de texte, filtres, animations), pour savoir si la variété des effets
+   peints fait planter le rendu SwiftShader de l'émulateur Android. */
+*:not(.glace):not(.card-art):not(.guardian),
+*::before,
+*::after {
+  background-image: none !important;
+  border-image: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+  animation: none !important;
+  transition: none !important;
+}
+.btn,
+.hud-btn,
+.porte {
+  background-color: #d7dbe0 !important;
+}
+.btn.primary {
+  background-color: #c6162b !important;
+  border-color: #b9bec6 !important;
+}
