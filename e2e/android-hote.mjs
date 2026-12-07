@@ -97,6 +97,20 @@ export function bilanHote() {
   ].filter((l) => l.trim() && !/^total|\s\.\.?$/.test(l));
   console.log(`      plantages enregistrés par l'hôte : ${plantages.length ? '' : 'aucun'}`);
   for (const l of plantages.slice(-30)) console.log(`      | ${l.trim()}`);
+  // Émulateur en train d'être vidé sur disque (plantage) : on attend la fin du vidage (4 min au
+  // plus), puis on écrit le signal et la pile du fil qui a planté.
+  if (!emulateurs().length && /coredump/.test(readFileSync('/proc/sys/kernel/core_pattern', 'utf8'))) {
+    const fin = Date.now() + 240000;
+    let info = '';
+    while (Date.now() < fin) {
+      info = sortie('sudo', ['-n', 'coredumpctl', 'info', '--no-pager']);
+      if (/Stack trace|Storage:.*present|Storage:.*zst/.test(info)) break;
+      execFileSync('sleep', ['10']);
+    }
+    const utiles = info.split('\n').filter((l) => /Signal|Executable|Storage|Stack trace|^\s*#\d/.test(l));
+    console.log(`      plantage de l'émulateur (coredumpctl) : ${utiles.length ? '' : 'aucun rapport'}`);
+    for (const l of utiles.slice(0, 70)) console.log(`      | ${l.trim()}`);
+  }
   const dossier = '/tmp/android-runner';
   if (existsSync(dossier)) {
     const contenu = sortie('find', [dossier, '-maxdepth', '3', '-mmin', '-30', '-type', 'f'])
