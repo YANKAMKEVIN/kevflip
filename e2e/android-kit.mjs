@@ -3,6 +3,7 @@
 // Le parcours propre au jeu est dans e2e/android.mjs.
 import { _android as android } from 'playwright';
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { bilanHote, suivreHote } from './android-hote.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 export const PKG = JSON.parse(readFileSync(`${ROOT}capacitor.config.json`, 'utf8')).appId;
@@ -167,6 +168,7 @@ export async function launch(apk) {
   await sleep(4000);
   await sh('logcat -c');
   await suivreJournal();
+  suivreHote();
   await sh(`am start -W -n ${PKG}/.MainActivity`);
   const webview = await device.webView({ pkg: PKG }, { timeout: 30000 });
   return webview.page();
@@ -217,7 +219,10 @@ export async function finish(error) {
   }
   const log = await sh('logcat -d').catch(() => '');
   // Journal vide : l'émulateur (ou adb) ne répond plus ; les deux vérifications suivantes ne prouveraient rien.
-  if (!check(log.trim().length > 0, "l'appareil répond encore à la fin du parcours (journal lisible)") || fails.length) bilanJournal();
+  if (!check(log.trim().length > 0, "l'appareil répond encore à la fin du parcours (journal lisible)") || fails.length) {
+    bilanJournal();
+    bilanHote();
+  }
   journal?.close().catch(() => {});
   const crash = log.split('\n').filter((l) => /FATAL EXCEPTION|AndroidRuntime.*dev\.kevin|Fatal signal|Force removing ActivityRecord.*dev\.kevin.*app died/.test(l));
   check(crash.length === 0, `aucun plantage natif${crash.length ? ' : ' + crash.slice(0, 2).join(' | ') : ''}`);

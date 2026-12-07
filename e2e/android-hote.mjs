@@ -1,0 +1,100 @@
+// Relevé de la machine hôte pendant le parcours Android (émulateur de la CI) : processeur et
+// mémoire du processus de l'émulateur (qemu), mémoire libre de l'hôte, toutes les 2 s. Si
+// l'émulateur disparaît en cours de route, le bilan dit quand, dans quel état était l'hôte et ce
+// que le noyau en a dit (OOM, segfault). Sur un téléphone branché en USB, il n'y a pas d'émulateur
+// local : rien n'est relevé.
+import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { clearInterval, setInterval } from 'node:timers';
+
+const releves = [];
+let minuteur = null;
+let avant = null;
+let vu = false;
+const t0 = Date.now();
+
+function emulateurs() {
+  if (!existsSync('/proc')) return [];
+  const pids = [];
+  for (const d of readdirSync('/proc')) {
+    if (!/^\d+$/.test(d)) continue;
+    try {
+      if (/qemu-system/.test(readFileSync(`/proc/${d}/comm`, 'utf8'))) pids.push(Number(d));
+    } catch {
+      /* processus disparu entre-temps */
+    }
+  }
+  return pids;
+}
+
+function memoireLibre() {
+  try {
+    const m = readFileSync('/proc/meminfo', 'utf8').match(/MemAvailable:\s+(\d+)/);
+    return m ? Math.round(Number(m[1]) / 1024) : -1;
+  } catch {
+    return -1;
+  }
+}
+
+function relever() {
+  const s = ((Date.now() - t0) / 1000).toFixed(0).padStart(4);
+  const [pid] = emulateurs();
+  if (!pid) {
+    releves.push(`${s} s  émulateur absent  hôte libre ${memoireLibre()} Mo`);
+    avant = null;
+    return;
+  }
+  vu = true;
+  try {
+    const st = readFileSync(`/proc/${pid}/stat`, 'utf8');
+    const f = st.slice(st.lastIndexOf(')') + 2).split(' ');
+    const ticks = Number(f[11]) + Number(f[12]);
+    const rss = Math.round((Number(f[21]) * 4096) / 1048576);
+    const cpu = avant && avant.pid === pid ? Math.round(((ticks - avant.ticks) / 100 / ((Date.now() - avant.t) / 1000)) * 100) : 0;
+    avant = { pid, ticks, t: Date.now() };
+    releves.push(`${s} s  qemu ${pid} ${String(cpu).padStart(4)} % CPU  ${rss} Mo  hôte libre ${memoireLibre()} Mo`);
+  } catch {
+    releves.push(`${s} s  qemu ${pid} illisible`);
+  }
+  if (releves.length > 400) releves.shift();
+}
+
+/** Lance le relevé (toutes les 2 s) ; sans effet si aucun émulateur ne tourne sur cette machine. */
+export function suivreHote() {
+  if (!emulateurs().length) return;
+  relever();
+  minuteur = setInterval(relever, 2000);
+  minuteur.unref();
+}
+
+const sortie = (cmd, args) => {
+  try {
+    return execFileSync(cmd, args, { encoding: 'utf8', timeout: 10000, stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch (e) {
+    return String(e.stdout || '') + String(e.stderr || '');
+  }
+};
+
+/** Bilan de l'hôte après un échec : derniers relevés, messages du noyau, rapports de plantage. */
+export function bilanHote() {
+  if (minuteur) clearInterval(minuteur);
+  if (!vu) return;
+  relever();
+  console.log('      hôte (émulateur et mémoire), derniers relevés :');
+  for (const l of releves.slice(-30)) console.log(`      | ${l}`);
+  const noyau = sortie('sudo', ['-n', 'dmesg', '-T'])
+    .split('\n')
+    .filter((l) => /oom|killed process|out of memory|segfault|qemu|kvm|general protection|traps:/i.test(l))
+    .slice(-15);
+  console.log(`      noyau : ${noyau.length ? '' : 'rien sur la mémoire, qemu ou un plantage'}`);
+  for (const l of noyau) console.log(`      | ${l.trim()}`);
+  const dossier = '/tmp/android-runner';
+  if (existsSync(dossier)) {
+    const contenu = sortie('find', [dossier, '-maxdepth', '3', '-mmin', '-30', '-type', 'f'])
+      .split('\n')
+      .filter(Boolean)
+      .slice(0, 20);
+    console.log(`      fichiers récents de l'émulateur (${dossier}) : ${contenu.length ? '' : 'aucun'}`);
+    for (const l of contenu) console.log(`      | ${l}`);
+  }
+}
