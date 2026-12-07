@@ -350,3 +350,7 @@
     display: none;
   }
 }
+/* ESSAI CI (à retirer) : fronton masqué en partie, pour isoler le blocage de l'émulateur. */
+.game-screen .fronton {
+  display: none;
+}
