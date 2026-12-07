@@ -71,6 +71,21 @@ async function decorsFixes(page, quand) {
   if (r.sansFin.length || r.forces.length) fail(`${quand} : décors animés au-dessus de la table (sans fin : ${r.sansFin.join(', ') || 'aucun'} ; will-change : ${r.forces.join(', ') || 'aucun'})`);
 }
 
+/**
+ * Titre et menus : aucune animation sans fin. Le chenillard fait quelques tours au titre puis
+ * s'arrête ; dans les menus, une animation sans fin ferait passer toute la liste défilante dans
+ * un calque géant, recomposé sans cesse (l'émulateur Android de la CI n'y survit pas).
+ */
+async function menusFixes(page, quand) {
+  const sansFin = await page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter((a) => a.effect?.getComputedTiming().iterations === Infinity && a.playState === 'running')
+      .map((a) => a.effect.target?.className || a.effect.target?.tagName || '?'),
+  );
+  if (sansFin.length) fail(`${quand} : animation sans fin (${sansFin.join(', ')})`);
+}
+
 /** Le canvas de la table est-il vraiment dessiné (assez de couleurs différentes) ? */
 async function canvasAlive(page) {
   return page.evaluate(() => {
@@ -122,8 +137,10 @@ async function desktop(browser) {
   log('menus et réglages OK');
 
   // Choix de table : seule la première est ouverte.
+  await menusFixes(page, 'écran titre');
   await click(page, 'tables');
   await waitScreen(page, 'tables');
+  await menusFixes(page, 'choix des tables');
   if (!(await page.locator('[data-testid=table-forge]').evaluate((e) => e.classList.contains('locked')))) fail('la Forge devrait être verrouillée');
   if ((await page.locator('[data-testid=table-forge] [data-testid=unlock-progress]').count()) !== 1) fail('jauge d’ouverture absente sur la Forge');
   if ((await page.locator('[data-testid=table-lagon] [data-testid=unlock-progress]').count()) !== 0) fail('jauge d’ouverture sur une table déjà ouverte');
