@@ -46,24 +46,6 @@
 .game-screen .rouleau-bande {
   transition: none;
 }
-/* Tambours fixes (en partie) : un seul chiffre par tambour, sans fenêtre découpée ni bande ; le
-   galbe est peint sous le chiffre, et l'ombre de la fenêtre est nette (rendu logiciel). */
-.rouleaux.fixe {
-  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.9);
-}
-.rouleaux.fixe .rouleau {
-  overflow: visible;
-  background: linear-gradient(180deg, #8a8578 0%, var(--creme) 30%, #fffaf0 50%, var(--creme) 70%, #8a8578 100%);
-}
-.rouleaux.fixe .rouleau::after {
-  content: none;
-}
-.rouleau-chiffre {
-  display: block;
-  height: 1.2em;
-  color: var(--noir);
-  text-align: center;
-}
 .rouleau-bande span {
   display: block;
   height: 1.2em;
@@ -83,4 +65,9 @@
   color: var(--noir);
   background: linear-gradient(180deg, #b5ae9c 0%, var(--creme) 28%, #fffaf0 50%, var(--creme) 72%, #b5ae9c 100%);
   text-align: center;
+}
+/* Compteur de partie : les mêmes tambours, peints dans un canvas (voir widgets/tambours.ts). */
+.tambours {
+  display: block;
+  border-radius: 3px;
 }

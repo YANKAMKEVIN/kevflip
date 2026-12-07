@@ -1,5 +1,5 @@
 import { h } from '../dom';
-import { NB_ROULEAUX, Rouleaux } from './rouleaux';
+import { TamboursFixes } from './tambours';
 
 /**
  * Fronton de la table en jeu : voyants « bille en jeu » et afficheur à rouleaux du score.
@@ -7,8 +7,8 @@ import { NB_ROULEAUX, Rouleaux } from './rouleaux';
  */
 export class Fronton {
   readonly el: HTMLElement;
-  /** Tambours fixes : en partie, le compteur est un décor peint une fois par chiffre changé. */
-  readonly rouleaux = new Rouleaux(NB_ROULEAUX, undefined, true);
+  /** Tambours peints dans un canvas : en partie, le compteur ne change qu'avec le score. */
+  readonly rouleaux = new TamboursFixes();
   private readonly voyants: HTMLElement[] = [];
   private bille = 0;
 
