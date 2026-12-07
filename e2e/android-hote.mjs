@@ -80,8 +80,8 @@ export function bilanHote() {
   if (minuteur) clearInterval(minuteur);
   if (!vu) return;
   relever();
-  console.log('      hôte (émulateur et mémoire), derniers relevés :');
-  for (const l of releves.slice(-30)) console.log(`      | ${l}`);
+  console.log('      hôte (émulateur et mémoire), relevés toutes les 2 s depuis le début du parcours :');
+  for (const l of releves.slice(-90)) console.log(`      | ${l}`);
   const noyau = sortie('sudo', ['-n', 'dmesg', '-T'])
     .split('\n')
     .filter((l) => /oom|killed process|out of memory|segfault|qemu|kvm|general protection|traps:/i.test(l))

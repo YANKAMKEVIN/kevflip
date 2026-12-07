@@ -139,6 +139,23 @@ function bilanJournal() {
   for (const l of dernieres.slice(-15)) console.log(`      | ${l.trim()}`);
 }
 
+/**
+ * Activité de rendu de l'appli au repos : images dessinées par Android en `ms` millisecondes sans
+ * rien toucher, et les processus qui occupent l'appareil. Un écran fixe ne dessine rien.
+ */
+export async function repos(quoi, ms = 3000) {
+  const images = async () => Number((await sh(`dumpsys gfxinfo ${PKG} | grep -m1 "Total frames rendered"`)).match(/(\d+)/)?.[1] ?? NaN);
+  const a = await images();
+  await sleep(ms);
+  const b = await images();
+  const top = (await sh('top -b -n 1 -m 4 -o %CPU,RES,NAME').catch(() => ''))
+    .split('\n')
+    .filter((l) => /^\s*\d/.test(l))
+    .map((l) => l.trim().replace(/\s+/g, ' '))
+    .join(' ; ');
+  console.log(`      au repos (${quoi}) : ${b - a} image(s) dessinée(s) en ${ms / 1000} s ; appareil : ${top}`);
+}
+
 /** Diagnostic d'un échec : fenêtre qui a le focus et dernières lignes utiles du journal. */
 export async function diag(what) {
   const focus = (await sh('dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -2')).trim().replace(/\s+/g, ' ');

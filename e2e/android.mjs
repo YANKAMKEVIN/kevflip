@@ -7,7 +7,7 @@
  * Lancer : npm run mobile:test -- [chemin/vers/app.apk]
  * (APK de debug par défaut : il autorise l'inspection de la WebView par adb)
  */
-import { back, check, diag, finish, front, homeAndBack, inForeground, launch, measureFps, MIN_FPS, rotate, sh, shot, sleep, tapOn, until, VERSION } from './android-kit.mjs';
+import { back, check, diag, finish, front, homeAndBack, inForeground, launch, measureFps, MIN_FPS, repos, rotate, sh, shot, sleep, tapOn, until, VERSION } from './android-kit.mjs';
 
 const APK = process.argv[2] || 'android/app/build/outputs/apk/debug/app-debug.apk';
 const state = (page) => page.evaluate(() => window.__kevflip.state());
@@ -79,6 +79,7 @@ try {
   check((await sh('logcat -d -s Capacitor/Console:*')).includes(`KEVFLIP natif prêt v${VERSION}`), `plugin App branché (journal : « natif prêt v${VERSION} »)`);
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'portrait : aucun débordement horizontal');
   await shot('1-titre');
+  await repos('écran titre');
 
   // Menus au doigt : Tables, puis le bouton retour revient au titre. (« Jouer » mène droit à la
   // première bille ; le choix des tables est le bouton discret du bas.)
@@ -90,6 +91,7 @@ try {
   await tapOn(page, '[data-testid=tables]');
   await until(page, 'choix des tables', () => document.body.dataset.screen === 'tables');
   await shot('2-tables');
+  await repos('choix des tables');
 
   // Table du Lagon, ouverte dès le départ
   if (!(await ouvrirTable(page, '[data-testid=table-lagon]'))) throw new Error('la partie n’a pas démarré');
