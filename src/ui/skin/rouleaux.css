@@ -1,0 +1,85 @@
+/* Afficheur à rouleaux : tambours crème à chiffres noirs derrière une fenêtre chromée.
+   Une bande par rouleau, déplacée par `transform` seulement (voir widgets/rouleaux.ts). */
+.rouleaux {
+  --rs: 24px;
+  display: inline-block;
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: linear-gradient(#050505, #050505) padding-box, var(--rail) border-box;
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.9);
+  font: 800 var(--rs) / 1.2 var(--body);
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+}
+.rouleaux-bandes {
+  display: flex;
+  gap: 2px;
+}
+.rouleau {
+  position: relative;
+  width: 0.8em;
+  height: 1.2em;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--creme);
+}
+.rouleau.millier {
+  margin-left: 0.22em;
+}
+/* Le galbe du tambour : sombre en haut et en bas, clair au milieu. */
+.rouleau::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0) 30%, rgba(255, 255, 255, 0.25) 50%, rgba(0, 0, 0, 0) 70%, rgba(0, 0, 0, 0.55) 100%);
+  pointer-events: none;
+}
+.rouleau-bande {
+  display: block;
+  color: var(--noir);
+  text-align: center;
+  transition: transform 0.26s cubic-bezier(0.3, 1.35, 0.55, 1);
+}
+/* En partie, le compteur est un décor fixe peint avec le fronton : les chiffres sautent sans
+   rouler, aucun calque composé de plus au-dessus de la table (émulateur sans carte graphique). */
+.game-screen .rouleau-bande {
+  transition: none;
+}
+.rouleau-bande span {
+  display: block;
+  height: 1.2em;
+}
+.compteur {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Tambours arrêtés (score final, compteur de partie) : mêmes tambours, sans bande ; le galbe est
+   une petite image fixe (motifs.css). */
+.tambour {
+  display: inline-block;
+  min-width: 0.8em;
+  padding: 0 0.06em;
+  border-radius: 2px;
+  color: var(--noir);
+  background: var(--galbe) 0 0 / 100% 100% no-repeat;
+  text-align: center;
+}
+/* Compteur de partie : une fenêtre chromée de tambours arrêtés, des cases de texte peintes avec le
+   fronton (voir widgets/tambours.ts) : ni canvas, ni bande, ni découpe au-dessus de la table. */
+.tambours {
+  --rs: 20px;
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: linear-gradient(#050505, #050505) padding-box, var(--rail) border-box;
+  font: 800 var(--rs) / 1.2 var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.tambours .millier {
+  margin-left: 0.22em;
+}

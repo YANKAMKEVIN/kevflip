@@ -6,7 +6,7 @@
  */
 import sharp from 'sharp';
 
-export const MIN_TARGET = 44;
+export const MIN_TARGET = 48;
 export const MIN_CONTRAST = 4.5;
 
 const lin = (v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
@@ -17,7 +17,7 @@ export function contrast(a, b) {
 }
 
 /**
- * Cibles tactiles visibles plus petites que 44 × 44 px. Une case ou un curseur placé dans une
+ * Cibles tactiles visibles plus petites que 48 × 48 px. Une case ou un curseur placé dans une
  * étiquette compte pour la ligne entière (c'est elle que le doigt touche).
  */
 export function smallTargets(page, min = MIN_TARGET) {
@@ -110,5 +110,32 @@ export function geometry(page, sel) {
     if (!el) return null;
     const r = el.getBoundingClientRect();
     return { w: r.width, h: r.height, cx: (r.left + r.width / 2) / innerWidth, cy: (r.top + r.height / 2) / innerHeight };
+  }, sel);
+}
+
+/**
+ * L'afficheur à rouleaux : le score qu'il porte, et celui qu'on lit vraiment sur les tambours
+ * (le chiffre de chaque bande qui se trouve dans la fenêtre, d'après sa `transform` ; en partie,
+ * le texte des tambours arrêtés).
+ */
+export function reelReading(page, sel = '.fronton [data-testid=rouleaux]') {
+  return page.evaluate((sel) => {
+    const el = document.querySelector(sel);
+    if (!el) return null;
+    // En partie, des tambours arrêtés : on lit le chiffre écrit sur chacun ; le compteur est une
+    // image pour les lecteurs d'écran (role=img, nom = le score), ses tambours ne sont pas lus un à un.
+    if (el.classList.contains('tambours')) {
+      const digits = [...el.querySelectorAll('.tambour')].map((t) => t.textContent);
+      return { score: Number(el.dataset.score), read: Number(digits.join('')), reels: digits.length, hidden: el.getAttribute('role') === 'img' && el.getAttribute('aria-label') === `${el.dataset.score} point${Number(el.dataset.score) > 1 ? 's' : ''}` };
+    }
+    const digits = [...el.querySelectorAll('.rouleau')].map((r) => {
+      const band = r.querySelector('.rouleau-bande');
+      // La transform est écrite en em, un pas de bande par chiffre : le rapport donne le chiffre visible.
+      const em = parseFloat(getComputedStyle(band).fontSize);
+      const step = band.firstElementChild.getBoundingClientRect().height / em;
+      const off = /translateY\((-?[\d.]+)em\)/.exec(band.style.transform);
+      return off ? Math.round(-parseFloat(off[1]) / step) : 0;
+    });
+    return { score: Number(el.dataset.score), read: Number(digits.join('')), reels: digits.length, hidden: el.querySelector('.rouleaux-bandes').getAttribute('aria-hidden') === 'true' };
   }, sel);
 }

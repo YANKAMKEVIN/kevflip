@@ -1,0 +1,256 @@
+/* Fenêtres posées sur la table : pause, réglages en pause, fin de partie, initiales. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: rgba(8, 8, 8, 0.84);
+  padding: 16px;
+  overflow: auto;
+}
+.overlay.hidden {
+  display: none;
+}
+/* La fenêtre : un caisson de laque noire serti de chrome, filet rouge et jaune en tête. */
+.overlay-panel {
+  width: min(440px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px 20px 20px;
+  border: 4px solid transparent;
+  border-radius: 6px;
+  background:
+    var(--filets) top / 100% 9px no-repeat padding-box,
+    linear-gradient(var(--laque), var(--laque)) padding-box,
+    var(--rail) border-box;
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.5);
+  text-align: center;
+}
+.overlay-panel h2 {
+  margin: 0;
+  font: 400 clamp(24px, 7.6vw, 34px) / 1.1 var(--neon);
+  text-transform: uppercase;
+  word-spacing: 0.22em;
+  color: var(--gold);
+}
+.pause-panel .btn {
+  min-height: 52px;
+}
+.overlay-panel .bar {
+  margin: 0 0 4px;
+  text-align: left;
+}
+.overlay-panel .bar h2 {
+  font-size: clamp(20px, 6vw, 28px);
+}
+.overlay-panel .panel {
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  text-align: left;
+}
+
+/* ————— Fin de partie ————— */
+.over-head h2 {
+  margin-top: 4px;
+  color: var(--ink);
+}
+.over-head p {
+  margin: 0;
+}
+.over-panel.win h2 {
+  color: var(--gold);
+}
+/* Le score final : une fenêtre de rouleaux arrêtés. */
+.final-score {
+  align-self: center;
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 4px;
+  border: 3px solid transparent;
+  border-radius: 4px;
+  background: linear-gradient(#050505, #050505) padding-box, var(--rail) border-box;
+  font: 800 clamp(26px, 8.4vw, 44px) / 1.25 var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.final-score .ecart {
+  width: 0.12em;
+  overflow: hidden;
+}
+.over-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 14px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.news h4 {
+  margin: 6px 0 2px;
+  font: 800 13px var(--body);
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.news p {
+  margin: 2px 0;
+}
+.news.unlock p {
+  color: var(--accent2);
+  font-weight: 800;
+}
+.verdict-line {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+/* La prochaine récompense : dernier élément de la file, sur une carte de score crème, signalée par une flèche. */
+.verdict-next {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 2px;
+  border-left: 6px solid var(--rouge);
+  background: var(--creme);
+  color: var(--noir);
+  font-weight: 600;
+  font-size: 15px;
+  text-align: left;
+}
+.next-ico {
+  margin-right: 6px;
+}
+/* File d'arrivée : un élément toutes les 300 ms, avec un petit rebond. `backwards` : l'élément
+   reste caché pendant son délai, puis garde son style normal une fois posé. */
+.stag {
+  animation: stag-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 0.3s);
+}
+@keyframes stag-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.92);
+  }
+}
+.over-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+.over-actions .btn.primary {
+  min-height: 58px;
+  font: 800 20px/1 var(--body);
+  letter-spacing: 3px;
+}
+.over-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.over-links .btn.quiet {
+  font-size: 13px;
+}
+
+/* ————— Initiales : trois tambours à faire tourner ————— */
+.initials .btn.primary {
+  min-width: 200px;
+  min-height: 54px;
+  font: 800 18px/1 var(--body);
+  letter-spacing: 3px;
+}
+.initials h4 {
+  margin: 8px 0;
+  font: 800 14px var(--body);
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.ini-row {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.ini-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.ini-letter {
+  width: 56px;
+  padding: 4px 0;
+  border-radius: 2px;
+  font: 800 38px/1.1 var(--body);
+  color: var(--noir);
+  background: linear-gradient(180deg, #b5ae9c 0%, var(--creme) 28%, #fffaf0 50%, var(--creme) 72%, #b5ae9c 100%);
+  box-shadow: 0 0 0 3px #050505, 0 0 0 5px #8b9199;
+}
+.ini-btn {
+  width: 56px;
+  height: 48px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--tole);
+  color: var(--noir);
+  font-size: 14px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 3px 0 #4a4e55;
+  cursor: pointer;
+}
+.ini-btn:active {
+  transform: translateY(3px);
+}
+.saved {
+  color: var(--accent2);
+  font-weight: 800;
+}
+
+/* Petit téléphone : la fin de partie se tasse pour que le bouton reste à l'écran. */
+@media (max-height: 700px) {
+  .over-panel {
+    padding: 18px 14px 14px;
+    gap: 6px;
+  }
+  .over-panel h2 {
+    font-size: 22px;
+  }
+  .over-panel .final-score {
+    font-size: 26px;
+  }
+  .over-panel .over-stats {
+    display: none;
+  }
+  .over-panel .ini-letter {
+    font-size: 28px;
+    padding: 2px 0;
+  }
+  .over-panel .ini-row {
+    margin-bottom: 8px;
+  }
+  .over-panel .verdict-next {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+}
+
+/* Téléphone couché : la fenêtre de pause tient dans la hauteur, sans faire défiler le voile
+   (un voile défilant devient un calque de plus à recomposer au-dessus de la table). */
+@media (max-height: 520px) {
+  .overlay {
+    padding: 8px 16px;
+  }
+  .pause-panel {
+    gap: 6px;
+    padding: 16px 18px 12px;
+  }
+  .pause-panel .btn {
+    min-height: 48px;
+  }
+}

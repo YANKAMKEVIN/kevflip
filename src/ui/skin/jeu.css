@@ -1,0 +1,352 @@
+/* En jeu : le fronton (voyants de bille, rouleaux, afficheur), le bandeau d'état, la table et ses plaques. */
+.game-screen {
+  position: fixed;
+  inset: 0;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  display: grid;
+  grid-template-columns: 1fr;
+  background: radial-gradient(ellipse at 50% 18%, color-mix(in srgb, var(--accent) 10%, #1d1b1a), #0a0a0a 72%);
+  min-height: 0;
+}
+.side {
+  display: none;
+}
+.center {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  align-items: center;
+  padding: 6px 8px 8px;
+  gap: 5px;
+}
+
+/* ————— Fronton : caisson de laque noire serti de chrome ————— */
+.fronton {
+  flex: none;
+  width: min(100%, 560px);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 5px 6px 6px;
+  border: 3px solid transparent;
+  border-radius: 6px 6px 3px 3px;
+  background: linear-gradient(180deg, #1d1b1a, #0b0b0b) padding-box, var(--rail) border-box;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.45);
+}
+.fronton-haut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+.fronton .tambours {
+  --rs: 20px;
+}
+/* Voyants « bille en jeu » : celui de la bille en cours est allumé, cerclé et en gras. */
+.billes {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.billes .gravure {
+  margin-right: 2px;
+}
+.voyant {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 600 12px/1 var(--body);
+  color: var(--muted);
+  background: #2c2a29;
+  box-shadow: inset 0 0 0 1px rgba(215, 219, 224, 0.35);
+}
+.voyant.allume {
+  color: var(--noir);
+  font-weight: 800;
+  background: radial-gradient(circle at 50% 35%, #fff6c4, var(--gold) 60%);
+  box-shadow:
+    0 0 0 2px var(--chrome),
+    0 0 0 4px rgba(247, 208, 70, 0.45);
+}
+.dmd-wrap {
+  align-self: center;
+  width: min(100%, 36dvh);
+  padding: 3px;
+  border-radius: 3px;
+  background: #050505;
+  box-shadow: inset 0 0 0 1px rgba(215, 219, 224, 0.25);
+}
+.dmd {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 1;
+  border-radius: 2px;
+}
+
+/* Téléphone étroit : voyants et rouleaux tiennent sur une ligne, sans l'inscription « Points ». */
+@media (max-width: 400px) {
+  .fronton .compteur .gravure {
+    display: none;
+  }
+}
+
+/* ————— Bandeau d'état ————— */
+.status {
+  width: min(100%, 560px);
+  flex: none;
+}
+.status-text {
+  font: 600 13px/1.3 var(--body);
+  letter-spacing: 0.3px;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+.timer {
+  height: 4px;
+  margin-top: 3px;
+  background: #2c2a29;
+  overflow: hidden;
+}
+.timer-fill {
+  height: 100%;
+  background: var(--jauge) 0 0 / 10px 100% repeat-x;
+  transform-origin: left;
+  transform: scaleX(0);
+}
+
+/* ————— Table ————— */
+.table-wrap {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  touch-action: none;
+}
+.table-canvas {
+  display: block;
+  border-radius: 14px 14px 6px 6px;
+  box-shadow:
+    0 0 0 2px #8b9199,
+    0 0 0 3px #2a2d31,
+    0 8px 0 3px rgba(0, 0, 0, 0.45);
+}
+/* Pause et secousse : deux plaques chromées posées sur le bord de la table. */
+.hud-buttons {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  /* Au-dessus du voile du premier geste : les plaques restent lisibles et à portée. */
+  z-index: 4;
+}
+.hud-btn {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: var(--tole);
+  color: var(--noir);
+  font: 800 18px/1 var(--body);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.28),
+    0 3px 0 #4a4e55,
+    0 6px 0 rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+}
+.hud-btn:active {
+  transform: translateY(3px);
+}
+.hud-btn:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.fps {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  font: 600 12px var(--body);
+  color: #9f9;
+  pointer-events: none;
+}
+
+/* ————— Côtés (grand écran) ————— */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .game-screen {
+    grid-template-columns: minmax(200px, 300px) minmax(0, 1fr) minmax(200px, 300px);
+  }
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 18px;
+    overflow: hidden;
+  }
+  .side h3 {
+    margin: 4px 0 0;
+    font: 800 19px/1.15 var(--display);
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .side h4 {
+    margin: 12px 0 4px;
+    font: 800 12px var(--body);
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .guardian {
+    aspect-ratio: 1;
+    border: 4px solid transparent;
+    border-radius: 6px;
+    background-size: cover;
+    background-position: center;
+    background-origin: border-box;
+    box-shadow:
+      0 0 0 3px #8b9199,
+      0 8px 0 3px rgba(0, 0, 0, 0.45);
+  }
+  .guardian-line {
+    margin: 0;
+    font-style: italic;
+    color: var(--muted);
+    font-size: 14px;
+  }
+}
+.mission-list,
+.mini-rec,
+.keys {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.7;
+  font-size: 14px;
+}
+.mission-list li.done {
+  color: var(--accent2);
+}
+.mission-list li.done::after {
+  content: ' ✓';
+}
+.mission-list li.active {
+  color: var(--gold);
+  font-weight: 800;
+}
+.mission-list li.active::after {
+  content: ' ◂ en cours';
+}
+.mission-list li.wizard {
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+.mini-rec li {
+  display: flex;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Téléphone à l'horizontale : la table prend toute la hauteur au centre ; à gauche le fronton,
+   l'état de la bille et les missions, à droite les records. Les côtés ne restent plus vides. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .game-screen {
+    grid-template-columns: minmax(150px, 1fr) min(calc(var(--ratio, 0.5) * (100dvh - 12px) + 112px), calc(100vw - 300px)) minmax(130px, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    column-gap: 0;
+    padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+  /* Les blocs du centre se placent directement dans la grille de l'écran. */
+  .center {
+    display: contents;
+  }
+  .fronton {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: end;
+    width: min(100%, 300px);
+    margin-top: 2px;
+    padding: 4px;
+  }
+  .fronton-haut {
+    justify-content: center;
+  }
+  .fronton .tambours {
+    --rs: 16px;
+  }
+  .dmd-wrap {
+    width: 100%;
+  }
+  .status {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: end;
+    width: min(100%, 300px);
+    margin-top: 4px;
+  }
+  .table-wrap {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    height: 100%;
+  }
+  .game-screen .side {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .game-screen .side-l {
+    grid-column: 1;
+    grid-row: 3;
+    justify-self: end;
+    width: min(100%, 300px);
+    padding: 6px 4px 0;
+  }
+  .game-screen .side-r {
+    grid-column: 3;
+    grid-row: 1 / span 3;
+    justify-self: start;
+    width: min(100%, 220px);
+    padding: 4px 4px 0 14px;
+  }
+  .game-screen .guardian,
+  .game-screen .side h3,
+  .game-screen .guardian-line {
+    display: none;
+  }
+  .game-screen .side h4 {
+    margin: 4px 0 2px;
+    font: 800 12px var(--body);
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .game-screen .mission-list,
+  .game-screen .mini-rec,
+  .game-screen .keys {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+}
+/* Écran tactile : pas de liste de touches du clavier. */
+@media (hover: none), (pointer: coarse) {
+  .game-screen .keys,
+  .game-screen .keys-title {
+    display: none;
+  }
+}

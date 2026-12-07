@@ -1,0 +1,179 @@
+/* Socle : page, plaques-boutons, panneaux de laque à rail chromé, bandeau des menus. */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--body);
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body[data-screen='game'],
+body[data-screen='gameover'] {
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#app {
+  min-height: 100dvh;
+}
+
+/* Fond des menus : la laque noire de la caisse, un filet rouge et un filet jaune au pochoir. */
+.screen {
+  min-height: 100dvh;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background:
+    var(--filets) top / 100% 9px no-repeat,
+    radial-gradient(120% 60% at 50% 0%, #2a2625 0%, var(--bg) 70%);
+}
+
+/* ————— Plaques-boutons —————
+   Le bouton secondaire est une plaque de tôle chromée vissée, lettres noires frappées. */
+.btn {
+  position: relative;
+  min-height: 48px;
+  padding: 12px 22px;
+  font: 800 15px/1.1 var(--body);
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--noir);
+  background: var(--tole);
+  border: 0;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.28),
+    0 3px 0 #4a4e55,
+    0 6px 0 rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  transition: transform 0.08s;
+}
+/* Deux vis à tête fendue tiennent la plaque. */
+.btn::before,
+.btn::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--vis) center / 100% 100% no-repeat;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+.btn::before {
+  left: 7px;
+}
+.btn::after {
+  right: 7px;
+}
+.btn:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+.btn:active {
+  transform: translateY(3px);
+}
+/* Le bouton d'action : un poussoir rouge rétro-éclairé serti dans sa collerette chromée. */
+.btn.primary {
+  background: linear-gradient(180deg, var(--rouge), #a81124) padding-box, var(--rail) border-box;
+  color: #fff8e6;
+  border: 4px solid transparent;
+  border-radius: 5px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -5px 0 rgba(60, 0, 8, 0.4),
+    0 4px 0 #4a4e55,
+    0 8px 0 rgba(0, 0, 0, 0.4);
+  text-shadow: 0 1px 0 rgba(60, 0, 8, 0.6);
+}
+.btn.primary::before,
+.btn.primary::after {
+  content: none;
+}
+.btn.ghost {
+  padding: 12px 14px 12px 20px;
+}
+.btn.ghost::after {
+  content: none;
+}
+/* Plaque discrète : tout ce qui n'est pas l'action principale de l'écran. */
+.btn.quiet {
+  padding: 6px 4px;
+  font-size: 12px;
+  letter-spacing: 0.2px;
+}
+.btn.quiet::before,
+.btn.quiet::after {
+  content: none;
+}
+/* Plaque d'avertissement : laque rouge sombre, lettres crème. */
+.btn.danger {
+  color: #fff8e6;
+  background: var(--stries) 0 0 / 28.28px 28.28px, var(--rouge-nuit);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 3px 0 #3d0810,
+    0 6px 0 rgba(0, 0, 0, 0.4);
+}
+.btn[disabled] {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* ————— Bandeau des menus : plaque « Retour », titre en tubes de néon, rangée d'ampoules ————— */
+.bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 14px;
+  max-width: 1100px;
+  margin: 6px auto 18px;
+}
+.bar h2 {
+  margin: 0;
+  font: 400 clamp(22px, 6.4vw, 34px) / 1.05 var(--neon);
+  color: var(--gold);
+  text-align: right;
+  text-transform: uppercase;
+  word-spacing: 0.22em;
+}
+.bar .chenillard {
+  grid-column: 1 / -1;
+}
+
+/* ————— Panneau : laque noire sertie d'un rail chromé ————— */
+.panel {
+  max-width: 760px;
+  margin: 0 auto 16px;
+  padding: 16px 18px;
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: linear-gradient(var(--laque), var(--laque)) padding-box, var(--rail) border-box;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.4);
+}
+.panel h3 {
+  margin: 0 0 12px;
+  font: 800 16px/1.2 var(--display);
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.muted {
+  color: var(--muted);
+}
+/* Petite inscription gravée (« Record », « Bille », « Points »). */
+.gravure {
+  font: 800 12px/1 var(--body);
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  color: var(--muted);
+}

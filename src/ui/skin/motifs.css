@@ -1,0 +1,34 @@
+/*
+ * Motifs de la machine : de petites images SVG fixes, peintes une fois puis posées telles quelles
+ * (une variable par motif). Aucun dégradé à arrêt franc (filet, vis,
+ * ampoule, segment) ni dégradé répété (brossage, rayures, rayons) : l'émulateur Android de la CI,
+ * qui dessine tout sur le processeur, s'y épuisait. Les dégradés doux (chrome, laque) restent.
+ */
+:root {
+  /* Filet rouge (6 px) et filet jaune (3 px) au pochoir, en tête des menus et des fenêtres : 100 % × 9 px. */
+  --filets: url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 4 9' preserveAspectRatio='none'%3E%3Crect width='4' height='6' fill='%23c6162b'%2F%3E%3Crect y='6' width='4' height='3' fill='%23f7d046'%2F%3E%3C%2Fsvg%3E");
+  /* Tôle brossée : un trait clair tous les 3 px (tuile de 3 × 2 px, répétée). */
+  --brossage: url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' width='3' height='2'%3E%3Crect width='1' height='2' fill='%23fff' fill-opacity='.1'%2F%3E%3C%2Fsvg%3E");
+  /* Vis à tête fendue des plaques : 7 × 7 px. */
+  --vis: url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 14 14'%3E%3Cpath d='M2.05 11.95A7 7 0 0 1 11.95 2.05Z' fill='%235d636b'%2F%3E%3Cpath d='M2.05 11.95A7 7 0 0 0 11.95 2.05Z' fill='%237b818a'%2F%3E%3Cpath d='M2.05 11.95L11.95 2.05' stroke='%2323262a' stroke-width='2.4'%2F%3E%3C%2Fsvg%3E");
+  /* Vis des coins de la porte chromée : 8 × 8 px. */
+  --vis-porte: url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 8 8'%3E%3Ccircle cx='4' cy='4' r='3.75' fill='%237b818a'%2F%3E%3Ccircle cx='4' cy='4' r='1.25' fill='%232a2d31'%2F%3E%3C%2Fsvg%3E");
+  /* Plaque d’avertissement : rayures obliques sombres (tuile de 28,28 px, répétée). */
+  --stries: url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' width='28.28' height='28.28'%3E%3Cpath d='M0 0H14.14L0 14.14ZM28.28 0V14.14L14.14 28.28H0Z' fill='%23000' fill-opacity='.16'%2F%3E%3C%2Fsvg%3E");
+  /* Jauge de mission : segments jaunes de 8 px séparés de 2 px (tuile de 10 px). */
+  --jauge: url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 10 4' preserveAspectRatio='none'%3E%3Crect width='8' height='4' fill='%23f7d046'%2F%3E%3Crect x='8' width='2' height='4' fill='%238a6f12'%2F%3E%3C%2Fsvg%3E");
+  /* Jauge de déblocage : segments de 6 px séparés de 2 px (tuile de 8 px). */
+  --jauge-fine: url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 8 4' preserveAspectRatio='none'%3E%3Crect width='6' height='4' fill='%23f7d046'%2F%3E%3Crect x='6' width='2' height='4' fill='%238a6f12'%2F%3E%3C%2Fsvg%3E");
+  /* Douille éteinte du chenillard (tuile d’un pas). */
+  --douille: url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 14 10'%3E%3Ccircle cx='7' cy='5' r='4.25' fill='%232b2410'%2F%3E%3Ccircle cx='7' cy='5' r='2.75' fill='%236b5a1c'%2F%3E%3C%2Fsvg%3E");
+  /* Ampoule allumée du chenillard (tuile de trois pas). */
+  --ampoule: url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 42 10'%3E%3Ccircle cx='21' cy='5' r='4.6' fill='%23f7d046' fill-opacity='.3'%2F%3E%3Ccircle cx='21' cy='5' r='3.6' fill='%23f7d046'%2F%3E%3Ccircle cx='21' cy='5' r='1.75' fill='%23fffbe0'%2F%3E%3C%2Fsvg%3E");
+  /* Barre chromée qui ferme le haut de la caisse : 100 % × 9 px. */
+  --barre-caisse: url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 4 9' preserveAspectRatio='none'%3E%3Crect width='4' height='2' fill='%23f1f3f5'%2F%3E%3Crect y='2' width='4' height='5' fill='%238b9199'%2F%3E%3Crect y='7' width='4' height='2' fill='%233a3d42'%2F%3E%3C%2Fsvg%3E");
+  /* Galbe d’un tambour du compteur : sombre en haut et en bas, crème au milieu (étiré à la case). */
+  --galbe: url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 1 25' preserveAspectRatio='none'%3E%3Crect width='1' height='25' fill='%238a8578'%2F%3E%3Crect y='3' width='1' height='19' fill='%23d9d2bf'%2F%3E%3Crect y='6' width='1' height='13' fill='%23f3ecd8'%2F%3E%3C%2Fsvg%3E");
+  /* Rayons au pochoir, ton sur ton, qui partent du pied de la machine. */
+  --rayons: url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 400 300' preserveAspectRatio='xMidYMax slice'%3E%3Cpath fill='%233c0008' fill-opacity='.28' d='M200 354L-839 954L-913 804ZM200 354L-964 644L-993 479ZM200 354L-999 312L-982 146ZM200 354L-941 -17L-879 -172ZM200 354L-795 -317L-692 -449ZM200 354L-571 -565L-436 -664ZM200 354L-288 -742L-131 -800ZM200 354L33 -834L200 -846ZM200 354L367 -834L531 -800ZM200 354L688 -742L836 -664ZM200 354L971 -565L1092 -449ZM200 354L1195 -317L1279 -172ZM200 354L1341 -17L1382 146ZM200 354L1399 312L1393 479ZM200 354L1364 644L1313 804Z'%2F%3E%3C%2Fsvg%3E");
+  /* Reflet de la vitre : deux bandes obliques, étirées à la taille de la glace. */
+  --reflet: url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 400 300' preserveAspectRatio='none'%3E%3Cpolygon points='0,0 64.79,0 0,138.94' fill='%23fff' fill-opacity='.16'%2F%3E%3Cpolygon points='164.67,0 194.36,0 54.47,300 24.77,300' fill='%23fff' fill-opacity='.07'%2F%3E%3C%2Fsvg%3E");
+}

@@ -1,0 +1,35 @@
+/* Jetons : la palette de la machine (rouge laqué, jaune d'ampoule, chrome, noir) et ses lettrages. */
+@font-face {
+  font-family: 'Monoton';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../assets/fonts/monoton-latin-400-normal.woff2') format('woff2');
+}
+
+:root {
+  --bg: #121212;
+  --noir: #121212;
+  --laque: #1d1b1a;
+  --ink: #f6f1e3;
+  --muted: #b8bbc1;
+  --gold: #f7d046;
+  --rouge: #c6162b;
+  --rouge-nuit: #8f0f1f;
+  --chrome: #d7dbe0;
+  --chrome-ombre: #aeb4bc;
+  --creme: #f3ecd8;
+  --accent: #f7d046;
+  --accent2: #4fd8ff;
+  --danger: #ff9a9a;
+  --line: rgba(215, 219, 224, 0.2);
+  /* Plaque de laque noire sous un texte posé sur une peinture : garde 4,5:1 quel que soit le décor. */
+  --plate: rgba(18, 18, 18, 0.88);
+  /* Rail chromé : la baguette qui encadre fronton, glaces et fenêtres. */
+  --rail: linear-gradient(180deg, #fbfcfd 0%, #d7dbe0 20%, #8b9199 47%, #f1f3f5 53%, #b9bec6 80%, #6c727a 100%);
+  /* Tôle chromée brossée : la face des plaques-boutons (brossage : motif fixe de motifs.css). */
+  --tole: var(--brossage) 0 0 / 3px 2px, linear-gradient(180deg, #f4f6f8 0%, #d7dbe0 46%, #aeb4bc 100%);
+  --neon: 'Monoton', 'Bungee', Impact, sans-serif;
+  --display: 'Outfit', system-ui, sans-serif;
+  --body: 'Outfit', system-ui, sans-serif;
+}

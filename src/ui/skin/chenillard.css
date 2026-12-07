@@ -1,0 +1,55 @@
+/* Chenillard : une rangée d'ampoules, trois calques décalés d'un tiers qui s'allument tour à tour.
+   Seule l'opacité des calques est animée, et seulement sur l'écran titre, quelques tours à
+   l'arrivée : ensuite les ampoules restent allumées. Ailleurs (bandeau des menus, fenêtres de la
+   partie), elles sont allumées et fixes. Une animation sans fin garde le navigateur occupé à
+   recomposer l'écran plusieurs fois par seconde et, dans les menus, fait passer toute la liste
+   défilante (cartes des tables) dans un calque géant : l'émulateur Android sans carte graphique
+   ne le tient pas. */
+.chenillard {
+  --pas: 14px;
+  position: relative;
+  display: block;
+  height: 10px;
+  /* Douilles éteintes : toujours visibles sous les ampoules. */
+  background: var(--douille) 0 50% / var(--pas) 10px repeat-x;
+}
+.chenillard i {
+  position: absolute;
+  inset: 0;
+  background: var(--ampoule) 0 50% / calc(var(--pas) * 3) 10px repeat-x;
+  opacity: 0.85;
+}
+.chenillard i:nth-child(2) {
+  background-position-x: var(--pas);
+}
+.chenillard i:nth-child(3) {
+  background-position-x: calc(var(--pas) * 2);
+}
+/* Écran titre : six tours de chenillard (5,4 s), puis les ampoules restent allumées. */
+.title-screen .chenillard i {
+  animation: chenillard 0.9s steps(1, end) 6;
+}
+.title-screen .chenillard i:nth-child(2) {
+  animation-delay: -0.6s;
+}
+.title-screen .chenillard i:nth-child(3) {
+  animation-delay: -0.3s;
+}
+.title-screen .chenillard.envers i {
+  animation-direction: reverse;
+}
+@keyframes chenillard {
+  0% {
+    opacity: 1;
+  }
+  33.4%,
+  100% {
+    opacity: 0.12;
+  }
+}
+/* En partie (pause, fin de partie), les ampoules restent allumées, sans clignoter : aucune
+   animation au-dessus de la table. */
+.game-screen .chenillard i {
+  animation: none;
+  opacity: 0.85;
+}

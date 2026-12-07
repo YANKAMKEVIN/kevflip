@@ -1,52 +1,20 @@
-import type { App, ScreenName } from '../../app/app';
-import { fmtDuration, fmtScore } from '../../core/format';
+import type { App } from '../../app/app';
+import { fmtScore } from '../../core/format';
 import { ACHIEVEMENTS } from '../../meta/achievements';
 import { bestScore, isUnlocked, records } from '../../meta/progression';
 import { allTables, getTable } from '../../tables/index';
-import { artBg, artUrl } from '../art';
+import { artUrl } from '../art';
 import { button, h, setScreen } from '../dom';
+import { chenillard } from '../widgets/chenillard';
+import { VERBE } from './title';
 
-function backBar(app: App, title: string): HTMLElement {
-  return h('header', { class: 'bar' }, button('‹ Retour', () => app.go('title'), { testid: 'back', cls: 'ghost' }), h('h2', {}, title), h('span', { class: 'bar-spacer' }));
+/** Bandeau d'un menu : plaque « Retour », titre en néon, rangée d'ampoules. */
+function bar(title: string, back: () => void, testid: string): HTMLElement {
+  return h('header', { class: 'bar' }, button('‹ Retour', back, { testid, cls: 'ghost' }), h('h2', {}, title), chenillard());
 }
 
-/**
- * Accueil : un seul gros bouton d'action sous le pouce (« Jouer » ou « Reprendre »), qui mène droit
- * à la table. Tables, records, succès, aide et réglages restent en boutons discrets en bas d'écran.
- */
-export function renderTitle(app: App): void {
-  setScreen('title');
-  const p = app.profile;
-  const resume = p.resume;
-  const table = getTable(resume ? resume.tableId : isUnlocked(p, p.lastTable) ? p.lastTable : 'lagon');
-  const play = (): void => {
-    app.audio.unlock();
-    if (resume) app.resume();
-    else app.go('game', table.id);
-  };
-  const cta = h(
-    'button',
-    { class: 'btn primary cta', 'data-testid': resume ? 'resume' : 'play', onclick: play },
-    h('span', { class: 'cta-label' }, resume ? 'Reprendre' : 'Jouer'),
-    h('span', { class: 'cta-sub' }, resume ? `${table.name} · bille ${resume.ball}` : table.name),
-  );
-  const link = (label: string, screen: ScreenName): HTMLButtonElement => button(label, () => app.go(screen), { testid: screen, cls: 'quiet' });
-  const screen = h(
-    'section',
-    { class: 'screen title-screen', style: artBg('titre', 0.35) },
-    h(
-      'div',
-      { class: 'title-top' },
-      h('h1', { class: 'logo', 'data-testid': 'logo' }, h('span', { class: 'logo-kev' }, 'KEV'), h('span', { class: 'logo-flip' }, 'FLIP')),
-      h('p', { class: 'tagline' }, 'Quatre tables peintes. Une bille d’argent.'),
-      p.stats.games ? h('p', { class: 'title-stats' }, `${p.stats.games} partie${p.stats.games > 1 ? 's' : ''} · ${fmtDuration(p.playTime)} de jeu · ${p.achievements.length}/${ACHIEVEMENTS.length} succès`) : null,
-      app.notice ? h('p', { class: 'notice', 'data-testid': 'notice' }, app.notice) : null,
-    ),
-    h('div', { class: 'title-cta' }, cta),
-    h('nav', { class: 'title-nav', 'aria-label': 'Menu' }, link('Tables', 'tables'), link('Records', 'records'), link('Succès', 'achievements'), link('Aide', 'howto'), link('Réglages', 'settings')),
-  );
-  app.notice = null;
-  app.root.append(screen);
+function backBar(app: App, title: string): HTMLElement {
+  return bar(title, () => app.go('title'), 'back');
 }
 
 /** Jauge vers l'ouverture d'une table : ton meilleur score sur la table requise / objectif. */
@@ -69,6 +37,14 @@ export function renderTables(app: App): void {
     const best = bestScore(p, t.id);
     const req = t.unlock ? `Fais ${fmtScore(t.unlock.score)} points sur ${getTable(t.unlock.table).name} pour l’ouvrir.` : '';
     const portrait = artUrl(t.portrait);
+    // Toute la carte ouvre la table : au doigt ou à la souris (illustration comprise), et au
+    // clavier (Entrée ou Espace), par le même chemin.
+    const ouvrir = (): void => {
+      if (!open) return;
+      app.audio.unlock();
+      p.lastTable = t.id;
+      app.go('game', t.id);
+    };
     return h(
       'article',
       {
@@ -76,14 +52,14 @@ export function renderTables(app: App): void {
         style: `--accent:${t.theme.primary};--accent2:${t.theme.secondary}`,
         'data-testid': `table-${t.id}`,
         tabindex: 0,
-        onclick: () => {
-          if (!open) return;
-          app.audio.unlock();
-          p.lastTable = t.id;
-          app.go('game', t.id);
-        },
+        role: 'button',
+        'aria-disabled': open ? undefined : 'true',
+        onclick: ouvrir,
         onkeydown: (e: Event) => {
-          if ((e as KeyboardEvent).key === 'Enter' && open) app.go('game', t.id);
+          const key = (e as KeyboardEvent).key;
+          if (key !== 'Enter' && key !== ' ') return;
+          e.preventDefault();
+          ouvrir();
         },
       },
       h('div', { class: 'card-art', style: portrait ? `background-image:url('${portrait}')` : `background:radial-gradient(circle,${t.theme.primary},#0b0818)` }),
@@ -95,11 +71,11 @@ export function renderTables(app: App): void {
         h('p', { class: 'card-line' }, `« ${t.guardianLine} » — ${t.guardian}`),
         h('p', { class: 'card-best' }, open ? (best ? `Ton record : ${fmtScore(best)}` : 'Pas encore de record') : req),
         open || !t.unlock ? null : unlockProgress(bestScore(p, t.unlock.table), t.unlock.score),
-        open ? h('span', { class: 'card-cta' }, 'Jouer ›') : h('span', { class: 'card-lock' }, '🔒 Verrouillée'),
+        open ? h('span', { class: 'card-cta' }, `${VERBE} ›`) : h('span', { class: 'card-lock' }, '🔒 Verrouillée'),
       ),
     );
   });
-  app.root.append(h('section', { class: 'screen tables-screen', style: artBg('titre', 0.75) }, backBar(app, 'Choisis ta table'), h('div', { class: 'table-cards' }, ...cards)));
+  app.root.append(h('section', { class: 'screen tables-screen' }, backBar(app, 'Choisis ta table'), h('div', { class: 'table-cards' }, ...cards)));
 }
 
 export function renderRecords(app: App, tableId?: string): void {
@@ -140,10 +116,10 @@ export function renderRecords(app: App, tableId?: string): void {
   app.root.append(
     h(
       'section',
-      { class: 'screen records-screen', style: artBg(t.art, 0.8) },
+      { class: 'screen records-screen' },
       backBar(app, 'Records'),
       tabs,
-      h('div', { class: 'panel' }, h('h3', { style: `color:${t.theme.secondary}` }, t.name), h('ol', { class: 'rec-list', 'data-testid': 'rec-list' }, ...rows)),
+      h('div', { class: 'panel' }, h('h3', {}, t.name), h('ol', { class: 'rec-list', 'data-testid': 'rec-list' }, ...rows)),
       h('div', { class: 'panel' }, h('h3', {}, 'Statistiques'), stats),
     ),
   );
@@ -154,7 +130,7 @@ export function renderAchievements(app: App): void {
   const got = new Set(app.profile.achievements);
   const items = ACHIEVEMENTS.map((a) => h('li', { class: `ach ${got.has(a.id) ? 'got' : ''}`, 'data-testid': `ach-${a.id}` }, h('span', { class: 'ach-ico' }, got.has(a.id) ? '★' : '☆'), h('div', {}, h('strong', {}, a.name), h('p', {}, a.desc))));
   app.root.append(
-    h('section', { class: 'screen ach-screen', style: artBg('titre', 0.85) }, backBar(app, `Succès ${got.size}/${ACHIEVEMENTS.length}`), h('ul', { class: 'ach-grid' }, ...items)),
+    h('section', { class: 'screen ach-screen' }, backBar(app, `Succès ${got.size}/${ACHIEVEMENTS.length}`), h('ul', { class: 'ach-grid' }, ...items)),
   );
 }
 
@@ -236,7 +212,7 @@ export function renderSettings(app: App, mode: 'menu' | 'pause', container?: HTM
         )
       : null,
   );
-  const screen = h('section', { class: mode === 'menu' ? 'screen settings-screen' : 'overlay-panel', style: mode === 'menu' ? artBg('titre', 0.85) : '' }, h('header', { class: 'bar' }, button('‹ Retour', back, { testid: 'settings-back', cls: 'ghost' }), h('h2', {}, 'Réglages'), h('span', { class: 'bar-spacer' })), panel);
+  const screen = h('section', { class: mode === 'menu' ? 'screen settings-screen' : 'overlay-panel' }, bar('Réglages', back, 'settings-back'), panel);
   (container ?? app.root).append(screen);
 }
 
@@ -251,11 +227,11 @@ function confirmReset(panel: HTMLElement): boolean {
 
 export function renderHowto(app: App): void {
   setScreen('howto');
-  const sec = (title: string, ...lines: string[]): HTMLElement => h('div', { class: 'panel' }, h('h3', {}, title), h('ul', {}, ...lines.map((l) => h('li', {}, l))));
+  const sec = (title: string, ...lines: string[]): HTMLElement => h('div', { class: 'panel carte' }, h('h3', {}, title), h('ul', {}, ...lines.map((l) => h('li', {}, l))));
   app.root.append(
     h(
       'section',
-      { class: 'screen howto-screen', style: artBg('titre', 0.85) },
+      { class: 'screen howto-screen' },
       backBar(app, 'Comment jouer'),
       h(
         'div',

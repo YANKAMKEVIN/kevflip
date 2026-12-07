@@ -1,6 +1,7 @@
 import { Audio } from '../audio/audio';
 import type { Profile, SaveStore, Settings } from '../save/save';
-import { renderAchievements, renderHowto, renderRecords, renderSettings, renderTables, renderTitle } from '../ui/screens/menus';
+import { renderAchievements, renderHowto, renderRecords, renderSettings, renderTables } from '../ui/screens/menus';
+import { renderTitle } from '../ui/screens/title';
 import { PlayScreen } from '../ui/screens/play';
 
 export type ScreenName = 'title' | 'tables' | 'records' | 'achievements' | 'settings' | 'howto' | 'game';

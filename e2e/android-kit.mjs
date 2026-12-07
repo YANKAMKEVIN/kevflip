@@ -2,7 +2,8 @@
 // installation propre, lancement, touchers réels à l'écran, diagnostic et bilan.
 // Le parcours propre au jeu est dans e2e/android.mjs.
 import { _android as android } from 'playwright';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { bilanHote, suivreHote } from './android-hote.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 export const PKG = JSON.parse(readFileSync(`${ROOT}capacitor.config.json`, 'utf8')).appId;
@@ -53,11 +54,28 @@ export async function screenPoint(page, cssX, cssY) {
   return { x: Math.round(cssX * v.dpr + offX), y: Math.round(cssY * v.dpr + offY) };
 }
 
-/** Ramène l'appli au premier plan si l'écran d'accueil d'Android est repassé devant (sur
- * l'émulateur lent, le lanceur sort parfois d'un « ne répond pas » par-dessus l'appli). */
+/** Ramène l'appli au premier plan si l'écran d'accueil d'Android est vraiment repassé devant (sur
+ * l'émulateur lent, le lanceur sort parfois d'un « ne répond pas » par-dessus l'appli). L'appli est
+ * devant quand son activité est l'activité reprise du dessus (`topResumedActivity`). Le focus de
+ * fenêtre seul ne suffit pas : sur l'émulateur de la CI, `dumpsys window` le laisse au lanceur
+ * alors que l'activité de l'appli est reprise et reçoit touchers et touche retour ; relancer
+ * l'activité (`am start`) la mettait alors en pause puis la reprenait à chaque geste. */
+let focusSignale = false;
 export async function front() {
-  if (await inForeground()) return;
-  console.log("      appli passée derrière l'écran d'accueil : retour au premier plan");
+  const reprise = await resumedNow();
+  if (reprise.includes(PKG)) {
+    // Le focus de fenêtre n'est relu qu'une fois, pour le journal : `dumpsys window` tient le verrou
+    // du gestionnaire de fenêtres le temps de tout écrire, ce qui retarde l'image suivante de l'appli.
+    if (!focusSignale) {
+      focusSignale = true;
+      const focus = await focusNow();
+      console.log(`      premier plan : ${reprise}${focus.includes(PKG) ? '' : ` ; focus de fenêtre ailleurs (${focus || 'vide'}), pas de relance`}`);
+    }
+    return;
+  }
+  const focus = await focusNow();
+  console.log(`      appli passée derrière l'écran d'accueil : retour au premier plan (activité reprise : ${reprise || 'aucune'} ; focus : ${focus || 'vide'})`);
+  for (const l of evenements(6)) console.log(`      | ${l.trim()}`);
   await sh(`am start -W -n ${PKG}/.MainActivity`);
   await sleep(1500);
 }
@@ -97,6 +115,84 @@ export async function tapOn(page, sel, { holdMs = 0, background = false, fx = 0.
   return r.ok;
 }
 
+/**
+ * Journal d'Android suivi en direct pendant tout le parcours (`adb logcat` en continu) : si
+ * l'émulateur cesse de répondre, `logcat -d` ne rend plus rien, mais les dernières lignes reçues
+ * avant (mémoire, rendu, plantage) restent dans `android-logcat-direct.txt` et dans la sortie.
+ */
+const FLUX = `${OUT}/android-logcat-direct.txt`;
+const dernieres = [];
+let journal = null;
+let reste = '';
+async function suivreJournal() {
+  writeFileSync(FLUX, '');
+  try {
+    journal = await device.open('shell:logcat -b main,system,crash,events -v time');
+  } catch (e) {
+    console.log(`      journal en direct indisponible : ${e instanceof Error ? e.message : e}`);
+    return;
+  }
+  journal.on('data', (buf) => {
+    const txt = reste + buf.toString('utf8');
+    const lignes = txt.split('\n');
+    reste = lignes.pop() ?? '';
+    if (!lignes.length) return;
+    appendFileSync(FLUX, lignes.join('\n') + '\n');
+    for (const l of lignes) {
+      dernieres.push(l);
+      if (dernieres.length > 600) dernieres.shift();
+    }
+  });
+  journal.on('close', () => (journal = null));
+}
+/** Lignes utiles du journal (mémoire, rendu, plantages) pour comprendre un appareil qui ne répond plus. */
+const UTILE = /lowmemorykiller|lmkd|Low on memory|OutOfMemory|oom|ANR in|not responding|FATAL|Fatal signal|AndroidRuntime|has died|chromium.*(crash|Renderer|GPU|gpu)|GpuProcess|EGL|GLES|gralloc|SurfaceFlinger.*(error|fail)|Watchdog|Capacitor\/Console/i;
+/** Événements du système qui expliquent une appli sortie du premier plan : ANR, processus tué ou
+ * mort (appli, WebView, rendu), activité remise en pause ou au premier plan. */
+const EVENEMENT = /\bANR\b|not responding|am_anr|am_crash|am_proc_died|am_kill|am_proc_start|am_focused_|wm_on_paused|wm_on_resume|wm_set_resumed|Input dispatching timed out|has died|Killing \d+:|Process .* died|sandboxed_process|privileged_process|[Ww]eb[Vv]iew.*(crash|died)|Renderer process|Watchdog.*(Blocked|GOODBYE|killing)/;
+let evenementsVus = 0;
+/** Les `n` derniers événements de ce genre arrivés depuis le dernier appel. */
+function evenements(n) {
+  let toutes = [];
+  try {
+    toutes = readFileSync(FLUX, 'utf8').split('\n');
+  } catch {
+    return [];
+  }
+  const nouveaux = toutes.slice(evenementsVus).filter((l) => EVENEMENT.test(l));
+  evenementsVus = toutes.length;
+  return nouveaux.slice(-n);
+}
+function bilanJournal() {
+  evenementsVus = 0;
+  const ev = evenements(60);
+  console.log(`      événements du système sur tout le parcours (ANR, processus, premier plan) : ${ev.length}`);
+  for (const l of ev) console.log(`      | ${l.trim()}`);
+  if (!dernieres.length) return;
+  const utiles = dernieres.filter((l) => UTILE.test(l)).slice(-30);
+  console.log(`      journal en direct, ${dernieres.length} dernières lignes gardées ; lignes utiles :`);
+  for (const l of utiles) console.log(`      | ${l.trim()}`);
+  console.log('      dernières lignes reçues :');
+  for (const l of dernieres.slice(-15)) console.log(`      | ${l.trim()}`);
+}
+
+/**
+ * Activité de rendu de l'appli au repos : images dessinées par Android en `ms` millisecondes sans
+ * rien toucher, et les processus qui occupent l'appareil. Un écran fixe ne dessine rien.
+ */
+export async function repos(quoi, ms = 3000) {
+  const images = async () => Number((await sh(`dumpsys gfxinfo ${PKG} | grep -m1 "Total frames rendered"`)).match(/(\d+)/)?.[1] ?? NaN);
+  const a = await images();
+  await sleep(ms);
+  const b = await images();
+  const top = (await sh('top -b -n 1 -m 4 -o %CPU,RES,NAME').catch(() => ''))
+    .split('\n')
+    .filter((l) => /^\s*\d/.test(l))
+    .map((l) => l.trim().replace(/\s+/g, ' '))
+    .join(' ; ');
+  console.log(`      au repos (${quoi}) : ${b - a} image(s) dessinée(s) en ${ms / 1000} s ; appareil : ${top}`);
+}
+
 /** Diagnostic d'un échec : fenêtre qui a le focus et dernières lignes utiles du journal. */
 export async function diag(what) {
   const focus = (await sh('dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -2')).trim().replace(/\s+/g, ' ');
@@ -125,6 +221,8 @@ export async function launch(apk) {
   await sh('input keyevent KEYCODE_HOME');
   await sleep(4000);
   await sh('logcat -c');
+  await suivreJournal();
+  suivreHote();
   await sh(`am start -W -n ${PKG}/.MainActivity`);
   const webview = await device.webView({ pkg: PKG }, { timeout: 30000 });
   return webview.page();
@@ -144,10 +242,15 @@ export async function rotate(page, r) {
   await sleep(1500);
 }
 
-/** L'appli est-elle encore au premier plan ? */
+/** Fenêtre qui a le focus selon le gestionnaire de fenêtres (journalisée pour le diagnostic). */
+const focusNow = async () => (await sh('dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -2')).trim().replace(/\s+/g, ' ');
+/** Activité reprise au premier plan : la seule de tout l'appareil (`topResumedActivity`), pas la
+ * dernière reprise de chaque pile, qui reste listée après un passage en arrière-plan. */
+const resumedNow = async () => (await sh('dumpsys activity activities | grep -E "^ *(topResumedActivity=|ResumedActivity:)" | head -1')).trim().replace(/\s+/g, ' ');
+/** L'appli est-elle encore au premier plan ? (Focus de fenêtre si Android ne dit pas quelle activité est reprise.) */
 export async function inForeground() {
-  // Fenêtre qui a le focus (plus sûr que la liste des activités, qui garde la dernière reprise).
-  return (await sh('dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -2')).includes(PKG);
+  const reprise = await resumedNow();
+  return reprise ? reprise.includes(PKG) : (await focusNow()).includes(PKG);
 }
 
 /** Cadence d'images mesurée pendant 3 s dans la page. */
@@ -174,6 +277,12 @@ export async function finish(error) {
     await diag("après l'interruption").catch(() => {});
   }
   const log = await sh('logcat -d').catch(() => '');
+  // Journal vide : l'émulateur (ou adb) ne répond plus ; les deux vérifications suivantes ne prouveraient rien.
+  if (!check(log.trim().length > 0, "l'appareil répond encore à la fin du parcours (journal lisible)") || fails.length) {
+    bilanJournal();
+    bilanHote();
+  }
+  journal?.close().catch(() => {});
   const crash = log.split('\n').filter((l) => /FATAL EXCEPTION|AndroidRuntime.*dev\.kevin|Fatal signal|Force removing ActivityRecord.*dev\.kevin.*app died/.test(l));
   check(crash.length === 0, `aucun plantage natif${crash.length ? ' : ' + crash.slice(0, 2).join(' | ') : ''}`);
   const jsErr = log.split('\n').filter((l) => /Capacitor\/Console/.test(l) && /\sE\s|Uncaught|TypeError|ReferenceError/.test(l));
