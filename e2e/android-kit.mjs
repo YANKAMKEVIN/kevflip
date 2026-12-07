@@ -54,12 +54,24 @@ export async function screenPoint(page, cssX, cssY) {
   return { x: Math.round(cssX * v.dpr + offX), y: Math.round(cssY * v.dpr + offY) };
 }
 
-/** Ramène l'appli au premier plan si l'écran d'accueil d'Android est repassé devant (sur
- * l'émulateur lent, le lanceur sort parfois d'un « ne répond pas » par-dessus l'appli). */
+/** Ramène l'appli au premier plan si l'écran d'accueil d'Android est vraiment repassé devant (sur
+ * l'émulateur lent, le lanceur sort parfois d'un « ne répond pas » par-dessus l'appli). L'appli est
+ * devant quand son activité est l'activité reprise du dessus (`topResumedActivity`). Le focus de
+ * fenêtre seul ne suffit pas : sur l'émulateur de la CI, `dumpsys window` le laisse au lanceur
+ * alors que l'activité de l'appli est reprise et reçoit touchers et touche retour ; relancer
+ * l'activité (`am start`) la mettait alors en pause puis la reprenait à chaque geste. */
+let focusSignale = false;
 export async function front() {
+  const reprise = await resumedNow();
   const focus = await focusNow();
-  if (focus.includes(PKG)) return;
-  console.log(`      appli passée derrière l'écran d'accueil : retour au premier plan (focus : ${focus || 'vide'})`);
+  if (reprise.includes(PKG)) {
+    if (!focus.includes(PKG) && !focusSignale) {
+      focusSignale = true;
+      console.log(`      focus de fenêtre ailleurs (${focus || 'vide'}) mais activité de l'appli reprise au premier plan (${reprise}) : pas de relance`);
+    }
+    return;
+  }
+  console.log(`      appli passée derrière l'écran d'accueil : retour au premier plan (activité reprise : ${reprise || 'aucune'} ; focus : ${focus || 'vide'})`);
   for (const l of evenements(6)) console.log(`      | ${l.trim()}`);
   await sh(`am start -W -n ${PKG}/.MainActivity`);
   await sleep(1500);
@@ -227,11 +239,15 @@ export async function rotate(page, r) {
   await sleep(1500);
 }
 
-/** L'appli est-elle encore au premier plan ? */
-/** Fenêtre qui a le focus (plus sûr que la liste des activités, qui garde la dernière reprise). */
+/** Fenêtre qui a le focus selon le gestionnaire de fenêtres (journalisée pour le diagnostic). */
 const focusNow = async () => (await sh('dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -2')).trim().replace(/\s+/g, ' ');
+/** Activité reprise au premier plan : la seule de tout l'appareil (`topResumedActivity`), pas la
+ * dernière reprise de chaque pile, qui reste listée après un passage en arrière-plan. */
+const resumedNow = async () => (await sh('dumpsys activity activities | grep -E "^ *(topResumedActivity=|ResumedActivity:)" | head -1')).trim().replace(/\s+/g, ' ');
+/** L'appli est-elle encore au premier plan ? (Focus de fenêtre si Android ne dit pas quelle activité est reprise.) */
 export async function inForeground() {
-  return (await focusNow()).includes(PKG);
+  const reprise = await resumedNow();
+  return reprise ? reprise.includes(PKG) : (await focusNow()).includes(PKG);
 }
 
 /** Cadence d'images mesurée pendant 3 s dans la page. */
