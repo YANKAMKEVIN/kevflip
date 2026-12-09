@@ -4,6 +4,7 @@ import type { Ball } from '../physics/types';
 import type { TableDef } from '../tables/types';
 import { Fx } from './fx';
 import { COMETE_POINTS, intensiteComete } from './juice';
+import { DUREE as DUREE_ALLUMAGE, MONTEE, NOIR, front, lampe } from './allumage';
 import { buildRamps, buildStatic, hexA, insertShape } from './staticLayer';
 
 /** Rendu Canvas 2D d'une table : couche fixe pré-calculée + éléments animés. */
@@ -16,6 +17,8 @@ export class Renderer {
   private spin = new Map<string, { a: number; v: number }>();
   private t = 0;
   quality: 'basse' | 'haute' = 'haute';
+  /** Temps écoulé depuis la mise sous tension (s) ; DUREE_ALLUMAGE ou plus = table allumée. */
+  allumage = 0;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -45,6 +48,7 @@ export class Renderer {
     const ctx = this.ctx;
     const def = this.def;
     this.t += dt;
+    this.allumage += dt;
     if (!this.staticLayer) {
       this.staticLayer = buildStatic(def, this.art, this.scale, 0);
       this.rampLayer = buildRamps(def, this.scale, 0);
@@ -80,6 +84,7 @@ export class Renderer {
     if (this.rampLayer) ctx.drawImage(this.rampLayer, 0, 0);
     ctx.setTransform(this.scale, 0, 0, this.scale, ox, oy);
     for (const b of s.world.balls) if (b.layer === 'ramp') this.drawBall(b, true);
+    this.drawAllumage();
     this.fx.draw(ctx);
     if (this.fx.flash > 0) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -88,6 +93,33 @@ export class Renderer {
       ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
       ctx.globalAlpha = 1;
     }
+  }
+
+  /** Vrai tant que la table s'allume (vague et salves). */
+  get allumageEnCours(): boolean {
+    return this.allumage < DUREE_ALLUMAGE;
+  }
+
+  /** Lampe forcée par l'allumage à l'ordonnée y. */
+  private allumee(y: number): boolean {
+    return this.allumage < DUREE_ALLUMAGE && lampe(this.allumage, y, this.def.height);
+  }
+
+  /** Voile de la table encore éteinte et bande de lumière qui la remonte. */
+  private drawAllumage(): void {
+    if (this.allumage >= MONTEE) return;
+    const ctx = this.ctx;
+    const w = this.def.width;
+    const f = front(this.allumage, this.def.height);
+    ctx.fillStyle = `rgba(3,2,8,${NOIR})`;
+    ctx.fillRect(-20, -20, w + 40, f + 20);
+    const bande = 70;
+    const g = ctx.createLinearGradient(0, f - bande, 0, f + bande);
+    g.addColorStop(0, 'rgba(255,236,180,0)');
+    g.addColorStop(0.5, 'rgba(255,236,180,0.42)');
+    g.addColorStop(1, 'rgba(255,236,180,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(-20, f - bande, w + 40, bande * 2);
   }
 
   private glow(color: string, blur: number): void {
@@ -106,7 +138,7 @@ export class Renderer {
     const blinkOn = Math.floor(this.t * 6) % 2 === 0;
     for (const i of this.def.inserts) {
       const st = s.game.light(i.key);
-      if (st === 0 || (st === 2 && !blinkOn)) continue;
+      if (!this.allumee(i.c.y) && (st === 0 || (st === 2 && !blinkOn))) continue;
       ctx.save();
       insertShape(ctx, i.shape, i.c, i.size ?? 10, i.angle ?? 0);
       this.glow(i.color, 16);
@@ -194,7 +226,7 @@ export class Renderer {
     const ctx = this.ctx;
     const t = this.def.theme;
     for (const b of this.def.bumpers) {
-      const k = this.recent(s, b.id, 0.2);
+      const k = this.allumee(b.c.y) ? 1 : this.recent(s, b.id, 0.2);
       const r = b.r * (1 + k * 0.08);
       ctx.save();
       // Socle et jupe.

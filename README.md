@@ -30,6 +30,13 @@ Chaque table a cinq missions (lancées depuis son trou), un multibille à trois 
 - Ralenti bref (0,16 à 0,32 s) sur jackpot, multibille et super jackpot ; aucun en mouvement réduit.
 - Fonctions pures dans `src/render/juice.ts`, testées dans `tests/juice.test.ts`.
 
+## La table qui s'allume (1.5)
+
+- À chaque partie, la table démarre éteinte : une vague de lumière la remonte du bas vers le haut en 1,25 s, les lampes et les bumpers s'allument à son passage, un relais claque à chaque section (avec une petite vibration).
+- Puis toutes les lampes clignotent deux fois ensemble, avec un éclair chaud et un accord. Tout est fini en 2,1 s ; on peut tirer le lanceur pendant ce temps.
+- La main fantôme de la première partie attend que la table soit allumée. En mouvement réduit, la table est allumée d'emblée.
+- Fonctions pures dans `src/render/allumage.ts`, testées dans `tests/allumage.test.ts`.
+
 ## Commandes
 
 - Batteurs : Maj gauche / Maj droite (ou Z / M, ← / →)

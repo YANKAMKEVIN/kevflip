@@ -131,7 +131,11 @@ async function grille(browser) {
   await tap(page, 'play');
   taps++;
   await waitScreen(page, 'game');
+  // Mise sous tension : la table s'allume du bas vers le haut, la main attend la fin (2 s).
+  const allumage = await page.evaluate(() => window.__kevflip.state());
+  check(allumage.allumage < 2.1 && allumage.guide === null, `la table s'allume d'abord (${allumage.allumage.toFixed(2)} s), main fantôme pas encore là`);
   await page.waitForFunction(() => window.__kevflip?.state().guide === 'lancer', null, { timeout: 5000 });
+  check((await state(page)).allumage >= 2.1, 'la main fantôme arrive une fois la table allumée');
   check(taps <= 2, `${taps} toucher entre l'accueil et la table (2 au plus)`);
 
   // Main fantôme sur le lanceur : visible, entière à l'écran, et elle ne prend aucun toucher.
