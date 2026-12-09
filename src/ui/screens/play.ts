@@ -8,6 +8,7 @@ import { records } from '../../meta/progression';
 import { DmdDirector, DmdView } from '../../render/dmd';
 import { borneX, mouvementReduit, ralenti, stylePopup } from '../../render/juice';
 import { Renderer } from '../../render/renderer';
+import { DUREE as DUREE_ALLUMAGE, departsSalves, relais } from '../../render/allumage';
 import { getTable } from '../../tables/index';
 import type { TableDef } from '../../tables/types';
 import { artUrl, loadArt } from '../art';
@@ -112,6 +113,8 @@ export class PlayScreen {
     this.dmdView.setColor(t.dmd);
     this.renderer = new Renderer(this.canvas, this.def, null);
     this.renderer.quality = app.settings.quality === 'basse' ? 'basse' : 'haute';
+    // Mouvement réduit : la table est allumée d'emblée.
+    if (mouvementReduit()) this.renderer.allumage = DUREE_ALLUMAGE;
     void loadArt(this.def.art).then((img) => this.renderer.setArt(img));
     this.input = new Input(this.tableWrap, {
       controls: () => (this.session.paused || this.finished ? null : this.session.controls),
@@ -174,7 +177,9 @@ export class PlayScreen {
     this.dmd.update(dt, { score: g.score, ball: g.ball, balls: g.ballsTotal, mult: g.bonusMult, status: st, phase: g.phase }, now / 1000);
     this.dmdView.draw(this.dmd.buf);
     this.fronton.update(g.score, g.ball);
+    const avant = this.renderer.allumage;
     this.renderer.draw(this.session, this.session.paused ? 0 : dt);
+    this.sonsAllumage(avant, this.renderer.allumage);
     this.updateStatus();
     this.updateGuide();
     this.autosave();
@@ -184,6 +189,21 @@ export class PlayScreen {
       if (this.overT > 1.6) this.gameOver();
     }
   };
+
+  /** Relais qui claquent à chaque section allumée, puis les deux salves de toutes les lampes. */
+  private sonsAllumage(t0: number, t1: number): void {
+    if (t1 <= t0 || t0 >= DUREE_ALLUMAGE) return;
+    const vib = this.app.settings.vibration && typeof navigator.vibrate === 'function';
+    for (const i of relais(t0, t1)) {
+      this.app.audio.play('relais', 0.9, 1 + i * 0.12);
+      if (vib) navigator.vibrate(10);
+    }
+    for (const i of departsSalves(t0, t1)) {
+      this.app.audio.play('salve', 0.9, 1 + i);
+      // Toutes les lampes d'un coup : un éclair chaud sur toute la table.
+      this.renderer.fx.doFlash('#ffe6a8', 0.5);
+    }
+  }
 
   private consumeFx(): void {
     const fx = this.session.game.fx.splice(0);
@@ -255,7 +275,9 @@ export class PlayScreen {
       this.guide.update(null, 1, 0, 0);
       return;
     }
-    this.guide.update(step ? guideView(step, this.def, this.touch) : null, this.place.scale, this.place.ox, this.place.oy);
+    // La main fantôme attend que la table soit allumée (2 s) pour ne pas cacher la mise sous tension.
+    const visible = step && !this.renderer.allumageEnCours ? step : null;
+    this.guide.update(visible ? guideView(visible, this.def, this.touch) : null, this.place.scale, this.place.ox, this.place.oy);
   }
 
   /** Sauvegarde de reprise au début de chaque bille. */
@@ -357,7 +379,7 @@ export class PlayScreen {
     (window as unknown as { __kevflip: unknown }).__kevflip = {
       state: () => {
         const g = this.session.game;
-        return { table: this.def.id, phase: g.phase, ball: g.ball, score: g.score, balls: this.session.world.balls.length, mission: g.mission?.index ?? -1, missionsDone: g.missionsDone, multiball: g.multiball, paused: this.session.paused, finished: this.finished, quality: this.renderer.quality, guide: this.guide.shown ? (this.guide.el.dataset.step ?? null) : null, controls: { ...this.session.controls }, pull: this.session.pull, flippers: this.session.world.flippers.map((f) => f.angle), fx: { popups: this.renderer.fx.popups.length, ondes: this.renderer.fx.ondes.length } };
+        return { table: this.def.id, phase: g.phase, ball: g.ball, score: g.score, balls: this.session.world.balls.length, mission: g.mission?.index ?? -1, missionsDone: g.missionsDone, multiball: g.multiball, paused: this.session.paused, finished: this.finished, quality: this.renderer.quality, guide: this.guide.shown ? (this.guide.el.dataset.step ?? null) : null, allumage: this.renderer.allumage, controls: { ...this.session.controls }, pull: this.session.pull, flippers: this.session.world.flippers.map((f) => f.angle), fx: { popups: this.renderer.fx.popups.length, ondes: this.renderer.fx.ondes.length } };
       },
       setAuto: (on: boolean, speed = 1) => {
         this.session.autopilot = on ? new Autopilot(this.session.rng) : null;

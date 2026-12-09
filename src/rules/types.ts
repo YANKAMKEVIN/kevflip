@@ -10,6 +10,8 @@ export type GameFx =
   | { type: 'vibrate'; ms: number };
 
 export type SfxName =
+  | 'relais'
+  | 'salve'
   | 'flipper'
   | 'bumper'
   | 'sling'

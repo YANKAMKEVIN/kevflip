@@ -93,6 +93,14 @@ export class Audio {
     this.lastPlay.set(name, now);
     const v = Math.max(0.05, Math.min(1, vol));
     switch (name) {
+      case 'relais':
+        // Relais d'éclairage qui claque : coup sourd et petit grésillement.
+        this.tone(70 * pitch, 0.14, 'square', 0.2 * v, 0.4);
+        this.hiss(0.04, 0.35 * v, 3200, 0.6);
+        break;
+      case 'salve':
+        this.arp([72, 79, 84].map((n) => n + 12 * (pitch - 1)), 0.035, 'triangle', 0.12 * v);
+        break;
       case 'flipper':
         this.hiss(0.05, 0.5 * v, 1800, 0.8);
         this.tone(120, 0.06, 'square', 0.12 * v, 0.5);
