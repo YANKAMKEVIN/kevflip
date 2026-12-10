@@ -37,6 +37,15 @@ Chaque table a cinq missions (lancées depuis son trou), un multibille à trois 
 - La main fantôme de la première partie attend que la table soit allumée. En mouvement réduit, la table est allumée d'emblée.
 - Fonctions pures dans `src/render/allumage.ts`, testées dans `tests/allumage.test.ts`.
 
+## Les batteurs qui claquent (1.6)
+
+![Avant / après](docs/captures/batteurs-avant-apres.webp)
+
+- Un batteur levé s'allume d'un liseré de lumière et son pivot s'éclaire ; en balayant, il laisse un éventail lumineux.
+- Chaque frappe sur la bille fait jaillir un éclat en étoile et des étincelles au point de contact. La force suit la vitesse du coup : douce, franche, ou tir canon avec onde, petite secousse, tinte métallique et vibration.
+- Une bille qui se pose sur un batteur immobile ne déclenche rien : seules les vraies frappes comptent.
+- Fonctions pures dans `src/render/batteurs.ts`, testées dans `tests/batteurs.test.ts`.
+
 ## Commandes
 
 - Batteurs : Maj gauche / Maj droite (ou Z / M, ← / →)

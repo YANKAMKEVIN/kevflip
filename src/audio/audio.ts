@@ -105,6 +105,12 @@ export class Audio {
         this.hiss(0.05, 0.5 * v, 1800, 0.8);
         this.tone(120, 0.06, 'square', 0.12 * v, 0.5);
         break;
+      case 'frappe':
+        // Le batteur frappe la bille : coup sourd, claquement de caoutchouc, tinte métallique sur un tir canon.
+        this.tone(95, 0.09, 'square', 0.22 * v, 0.35);
+        this.hiss(0.035, 0.55 * v, 4200, 0.9);
+        if (pitch > 1) this.tone(1180, 0.14, 'triangle', 0.1 * v, 0.7, 0.01);
+        break;
       case 'bumper':
         this.tone(220 * pitch, 0.12, 'square', 0.22 * v, 2.2);
         this.hiss(0.06, 0.3 * v, 3000);

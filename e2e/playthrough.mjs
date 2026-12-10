@@ -277,6 +277,12 @@ async function mobile(browser) {
       }),
   );
   log(`mobile : ${Math.round(fps)} images/s, qualité ${(await state(page)).quality}`);
+  // Les batteurs qui claquent : en jeu réel, les frappes font un éclat et le balayage un éventail.
+  await page.waitForFunction(() => window.__kevflip.state().batteurs.frappes > 0, null, { timeout: 20000 }).catch(() => null);
+  const bat = (await state(page)).batteurs;
+  if (!(bat.frappes > 0)) fail('aucune frappe de batteur vue en jeu');
+  if (!(bat.balayages > 0)) fail('aucun éventail de balayage dessiné');
+  log(`batteurs : ${bat.frappes} frappes (${bat.canons} tirs canon), ${bat.balayages} images d'éventail`);
   await shot(page, '22_mobile_partie');
   // Paysage.
   await page.setViewportSize({ width: 844, height: 390 });

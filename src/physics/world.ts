@@ -209,7 +209,7 @@ export class World {
     }
     for (const f of this.flippers) {
       const hit = collideFlipper(f, b);
-      if (hit > 150) this.emit({ type: 'flipper', id: f.id, ballId: b.id, speed: hit, at: { ...b.p } });
+      if (hit > 150) this.emit({ type: 'flipper', id: f.id, ballId: b.id, speed: hit, at: { ...b.p }, n: f.omega });
     }
     // Capteurs ronds (passages) : déclenchement à l'entrée.
     for (const r of d.rollovers) {
