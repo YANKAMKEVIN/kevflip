@@ -13,6 +13,7 @@ export type SfxName =
   | 'relais'
   | 'salve'
   | 'flipper'
+  | 'frappe'
   | 'bumper'
   | 'sling'
   | 'wall'

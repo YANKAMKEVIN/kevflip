@@ -1,3 +1,4 @@
+import { classeFrappe, effetFrappe } from '../render/batteurs';
 import type { Rng } from '../core/rng';
 import type { PhysEvent } from '../physics/types';
 import type { World } from '../physics/world';
@@ -245,8 +246,15 @@ export class Game {
       case 'post':
         this.sfx('wall', Math.min(1, e.speed / 1400));
         return;
-      case 'flipper':
+      case 'flipper': {
+        // Frappe du batteur : claquement à la force du coup, vibration sur un tir canon.
+        const c = classeFrappe(e.speed, e.n ?? 0);
+        if (!c) return;
+        const ef = effetFrappe(c);
+        this.sfx('frappe', ef.volume, c === 'canon' ? 1.25 : 1);
+        if (ef.vibration) this.fx.push({ type: 'vibrate', ms: ef.vibration });
         return;
+      }
       case 'rampEnter':
         this.sfx('ramp');
         return;

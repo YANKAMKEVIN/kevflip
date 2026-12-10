@@ -4,6 +4,7 @@ import type { Ball } from '../physics/types';
 import type { TableDef } from '../tables/types';
 import { Fx } from './fx';
 import { COMETE_POINTS, intensiteComete } from './juice';
+import { alphaBalayage, classeFrappe, eclat, ECART_FRAPPES, effetFrappe, lueur } from './batteurs';
 import { DUREE as DUREE_ALLUMAGE, MONTEE, NOIR, front, lampe } from './allumage';
 import { buildRamps, buildStatic, hexA, insertShape } from './staticLayer';
 
@@ -19,6 +20,13 @@ export class Renderer {
   quality: 'basse' | 'haute' = 'haute';
   /** Temps écoulé depuis la mise sous tension (s) ; DUREE_ALLUMAGE ou plus = table allumée. */
   allumage = 0;
+  /** Lueur (0 à 1) et angle précédent de chaque batteur, éclats en étoile des frappes. */
+  private lueurs = new Map<string, number>();
+  private anglesAvant = new Map<string, number>();
+  private derniereFrappe = new Map<string, number>();
+  private eclats: { x: number; y: number; taille: number; age: number }[] = [];
+  /** Compteurs pour les tests : frappes vues, images avec un éventail de balayage. */
+  readonly batteurs = { frappes: 0, canons: 0, balayages: 0 };
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -54,6 +62,7 @@ export class Renderer {
       this.rampLayer = buildRamps(def, this.scale, 0);
     }
     for (const e of s.recent) {
+      if (e.type === 'flipper') this.frappe(e.id, e.at.x, e.at.y, e.speed, e.n ?? 0);
       if (e.type === 'spinner') {
         const st = this.spin.get(e.id) ?? { a: 0, v: 0 };
         st.v = Math.min(60, (e.n ?? 1) * 9);
@@ -62,6 +71,9 @@ export class Renderer {
     }
     s.recent.length = 0;
     this.fx.update(dt);
+    for (const f of s.world.flippers) this.lueurs.set(f.id, lueur(this.lueurs.get(f.id) ?? 0, f.angle !== f.rest, dt));
+    for (const e of this.eclats) e.age += dt;
+    this.eclats = this.eclats.filter((e) => eclat(e.age) !== null);
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const sh = this.fx.shake;
@@ -84,6 +96,7 @@ export class Renderer {
     if (this.rampLayer) ctx.drawImage(this.rampLayer, 0, 0);
     ctx.setTransform(this.scale, 0, 0, this.scale, ox, oy);
     for (const b of s.world.balls) if (b.layer === 'ramp') this.drawBall(b, true);
+    this.drawEclats();
     this.drawAllumage();
     this.fx.draw(ctx);
     if (this.fx.flash > 0) {
@@ -306,6 +319,9 @@ export class Renderer {
       const ang = f.angle;
       const nx = -Math.sin(ang);
       const ny = Math.cos(ang);
+      const avant = this.anglesAvant.get(f.id) ?? ang;
+      this.anglesAvant.set(f.id, ang);
+      this.drawBalayage(f.pivot.x, f.pivot.y, f.length + f.r1, avant, ang, f.omega);
       ctx.save();
       // Ombre portée.
       ctx.fillStyle = 'rgba(0,0,0,0.45)';
@@ -326,8 +342,102 @@ export class Renderer {
       ctx.beginPath();
       ctx.arc(f.pivot.x, f.pivot.y, 4, 0, Math.PI * 2);
       ctx.fill();
+      // Lueur du batteur levé : liseré de lumière et pivot allumé.
+      const l = this.lueurs.get(f.id) ?? 0;
+      if (l > 0.01) {
+        ctx.globalCompositeOperation = 'lighter';
+        this.capsule(f.pivot.x, f.pivot.y, tip.x, tip.y, f.r0 + 1.5, f.r1 + 1.5, nx, ny);
+        ctx.globalAlpha = 0.7 * l;
+        ctx.strokeStyle = t.primary;
+        ctx.lineWidth = 7;
+        ctx.stroke();
+        ctx.globalAlpha = 0.8 * l;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.fillStyle = t.primary;
+        ctx.beginPath();
+        ctx.arc(f.pivot.x, f.pivot.y, 4 + 3 * l, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
+  }
+
+  /** Éventail de lumière entre l'angle précédent et l'angle courant d'un batteur qui balaie. */
+  private drawBalayage(px: number, py: number, r: number, a0: number, a1: number, omega: number): void {
+    const alpha = alphaBalayage(omega);
+    if (alpha <= 0 || Math.abs(a1 - a0) < 0.01 || this.quality === 'basse') return;
+    this.batteurs.balayages++;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(px, py, r * 0.25, px, py, r);
+    g.addColorStop(0, hexA(this.def.theme.primary, 0));
+    g.addColorStop(0.7, hexA(this.def.theme.primary, alpha * 0.6));
+    g.addColorStop(1, `rgba(255,255,255,${alpha})`);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.arc(px, py, r, Math.min(a0, a1), Math.max(a0, a1));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /** Une frappe du batteur sur la bille : éclat en étoile, étincelles, onde, secousse sur un tir canon. */
+  private frappe(id: string, x: number, y: number, vitesse: number, omega: number): void {
+    const c = classeFrappe(vitesse, omega);
+    if (!c) return;
+    if (this.t - (this.derniereFrappe.get(id) ?? -1) < ECART_FRAPPES) return;
+    this.derniereFrappe.set(id, this.t);
+    this.batteurs.frappes++;
+    if (c === 'canon') this.batteurs.canons++;
+    const ef = effetFrappe(c);
+    if (this.eclats.length > 6) this.eclats.shift();
+    this.eclats.push({ x, y, taille: ef.eclat, age: 0 });
+    this.fx.burst(x, y, '#ffe9a8', ef.etincelles);
+    this.fx.burst(x, y, this.def.theme.primary, Math.round(ef.etincelles / 2));
+    if (ef.onde) this.fx.ring(x, y, ef.onde, '#ffffff');
+    if (ef.secousse) this.fx.doShake(ef.secousse);
+  }
+
+  /** Éclats en étoile à quatre branches au point de chaque frappe. */
+  private drawEclats(): void {
+    if (!this.eclats.length) return;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const e of this.eclats) {
+      const k = eclat(e.age);
+      if (!k) continue;
+      const L = e.taille * k.echelle;
+      const w = L * 0.16;
+      ctx.save();
+      ctx.translate(e.x, e.y);
+      ctx.rotate(k.rotation);
+      ctx.globalAlpha = k.alpha;
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, L * 0.45);
+      g.addColorStop(0, 'rgba(255,255,255,0.95)');
+      g.addColorStop(1, hexA(this.def.theme.primary, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, L * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff6d8';
+      for (let i = 0; i < 2; i++) {
+        ctx.beginPath();
+        ctx.moveTo(-L, 0);
+        ctx.lineTo(0, -w);
+        ctx.lineTo(L, 0);
+        ctx.lineTo(0, w);
+        ctx.closePath();
+        ctx.fill();
+        ctx.rotate(Math.PI / 2);
+      }
+      ctx.restore();
+    }
+    ctx.restore();
   }
 
   private capsule(ax: number, ay: number, bx: number, by: number, r0: number, r1: number, nx: number, ny: number): void {

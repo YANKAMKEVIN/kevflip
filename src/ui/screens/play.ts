@@ -379,7 +379,7 @@ export class PlayScreen {
     (window as unknown as { __kevflip: unknown }).__kevflip = {
       state: () => {
         const g = this.session.game;
-        return { table: this.def.id, phase: g.phase, ball: g.ball, score: g.score, balls: this.session.world.balls.length, mission: g.mission?.index ?? -1, missionsDone: g.missionsDone, multiball: g.multiball, paused: this.session.paused, finished: this.finished, quality: this.renderer.quality, guide: this.guide.shown ? (this.guide.el.dataset.step ?? null) : null, allumage: this.renderer.allumage, controls: { ...this.session.controls }, pull: this.session.pull, flippers: this.session.world.flippers.map((f) => f.angle), fx: { popups: this.renderer.fx.popups.length, ondes: this.renderer.fx.ondes.length } };
+        return { table: this.def.id, phase: g.phase, ball: g.ball, score: g.score, balls: this.session.world.balls.length, mission: g.mission?.index ?? -1, missionsDone: g.missionsDone, multiball: g.multiball, paused: this.session.paused, finished: this.finished, quality: this.renderer.quality, guide: this.guide.shown ? (this.guide.el.dataset.step ?? null) : null, allumage: this.renderer.allumage, controls: { ...this.session.controls }, pull: this.session.pull, flippers: this.session.world.flippers.map((f) => f.angle), fx: { popups: this.renderer.fx.popups.length, ondes: this.renderer.fx.ondes.length }, batteurs: { ...this.renderer.batteurs } };
       },
       setAuto: (on: boolean, speed = 1) => {
         this.session.autopilot = on ? new Autopilot(this.session.rng) : null;
