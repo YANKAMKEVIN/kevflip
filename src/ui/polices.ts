@@ -1,13 +1,15 @@
 /** Ce dont `prechargerPolices` a besoin du document (un faux suffit dans les tests). */
 export interface DocPolices {
   readonly readyState: DocumentReadyState;
-  readonly fonts?: { load(font: string): Promise<unknown> };
+  readonly fonts?: { load(font: string, text?: string): Promise<unknown> };
   addEventListener(type: 'readystatechange', fn: () => void): void;
   removeEventListener(type: 'readystatechange', fn: () => void): void;
 }
 
 /** Polices que la page ne demande jamais d'elle-même mais dont le jeu a besoin sans délai. */
 export const POLICES_CANVAS = ['400 20px Bungee'] as const;
+/** Charge le sous-ensemble réellement utilisé par les compteurs, plutôt que l'espace par défaut. */
+export const GLYPHES_CANVAS = '0123456789';
 
 /**
  * Bungee ne sert qu'aux chiffres dessinés sur la table (canvas) : aucun texte de la page ne le
@@ -20,7 +22,7 @@ export const POLICES_CANVAS = ['400 20px Bungee'] as const;
  */
 export function prechargerPolices(doc: DocPolices): void {
   const charger = (): void => {
-    for (const f of POLICES_CANVAS) void doc.fonts?.load(f).catch(() => {});
+    for (const f of POLICES_CANVAS) void doc.fonts?.load(f, GLYPHES_CANVAS).catch(() => {});
   };
   if (doc.readyState === 'complete') return charger();
   const suivre = (): void => {
