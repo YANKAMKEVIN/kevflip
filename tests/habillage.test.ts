@@ -2,7 +2,7 @@
 // composants du moule commun bannis, cibles tactiles et mouvement réduit.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { POLICES_CANVAS, prechargerPolices } from '../src/ui/polices';
+import { GLYPHES_CANVAS, POLICES_CANVAS, prechargerPolices } from '../src/ui/polices';
 import { chiffres, NB_ROULEAUX, PAS_EM, plafond, POSITIONS } from '../src/ui/widgets/rouleaux';
 
 const lire = (p: string): string => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
@@ -184,21 +184,23 @@ describe('cibles tactiles et repos', () => {
 describe('polices du canvas', () => {
   const faux = (etat: DocumentReadyState) => {
     const demandes: string[] = [];
+    const textes: Array<string | undefined> = [];
     const ecoutes = new Set<() => void>();
     const doc = {
       readyState: etat,
-      fonts: { load: (f: string) => (demandes.push(f), Promise.resolve([])) },
+      fonts: { load: (f: string, text?: string) => (demandes.push(f), textes.push(text), Promise.resolve([])) },
       addEventListener: (_: string, fn: () => void) => ecoutes.add(fn),
       removeEventListener: (_: string, fn: () => void) => ecoutes.delete(fn),
     };
-    return { doc, demandes, ecoutes };
+    return { doc, demandes, ecoutes, textes };
   };
 
   it('charge Bungee tout de suite si les feuilles de style sont lues', () => {
-    const { doc, demandes } = faux('complete');
+    const { doc, demandes, textes } = faux('complete');
     prechargerPolices(doc);
     expect(demandes).toEqual([...POLICES_CANVAS]);
     expect(POLICES_CANVAS.some((f) => f.includes('Bungee'))).toBe(true);
+    expect(textes).toEqual([GLYPHES_CANVAS]);
   });
 
   it('attend la fin du chargement du document avant de demander Bungee', () => {
